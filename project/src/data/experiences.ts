@@ -2,42 +2,50 @@ import type { Experience } from '../types'
 
 export const workExperiences: Experience[] = [
   {
-    role: 'Software Engineering Intern',
-    company: 'Streamline Technologies',
-    date: 'May 2026 - Present',
-    descriptions: ['']
+    role: 'software engineering intern',
+    company: 'streamline technologies',
+    date: 'may 2026 - aug 2026',
+    descriptions: [
+      'developed e2e testing infrastructure using Playwright, Lighthouse CI, GoogleTest (GTest), integrating frontend and C++ unit, regression, and performance testing into Github Actions CI/CD workflows',
+      'optimized dashboard performance by implementing lazy-loading, reducing inital page load times by 70% across workflows',
+      'redesigned an internal notification service by extending the backend, evolving the MySQL schema, and automating manual workflows to reducing processing time from 48 hours to 8 hours while eliminating cross-team handoffs',
+    ]
   },
 ]
 
 export const universityExperiences: Experience[] = [
   {
-    role: 'Computer Science',
-    company: 'University of Florida',
+    role: 'computer science',
+    company: 'university of florida',
     date: '2023 - Present',
     descriptions: [
-      'Data Structures and Algorithms',
-      'Linear Algebra']
+      'data structures and algorithms',
+      'linear algebra']
   }
 ]
 
 export const researchExperiences: Experience[] = [
   {
-    role: 'Research Assistant',
-    company: 'UF SmartSystem Lab',
-    date: 'May 2025 - Present',
-    descriptions: ['research summary']
+    role: 'research assistant',
+    company: 'uf smartsystem lab',
+    date: 'may 2025 - present',
+    descriptions: [
+      'spearheaded the frontend development for the Parkinson\'s AI Diagnosis tool using react and tailwind css',
+      'implemented 10+ RESTful APIs with fastAPI to streamline communication between frontend and backend processing',
+      'designed computer vision sequence models quantifying Parkinson\'s paitent treatment progress',
+    ]
   }
 ]
 
 export const teachingExperiences: Experience[] = [
   {
-    role: 'Undergraduate Teaching Assistant for Programming Fundamentals I and II',
-    company: 'UF CISE',
-    date: 'Aug 2025 - May 2026',
+    role: 'undergraduate teaching assistant for programming fundamentals I and II',
+    company: 'uf cise',
+    date: 'aug 2025 - may 2026',
     descriptions: [
-      'Supported 500+ students in mastering Python and C++ concepts including OOP and Git through 80+ office hours.',
-      'Instructed 34 students weekly in a dedicated C++ discussion section covering pointers and dynamic memory.',
-      'Collaborated with the instructor to refine curriculum across 28+ TAs and 18+ discussion sections, introducing deadline announcements and accessibility guidelines.',
+      'supported 500+ students in mastering Python and C++ concepts including OOP and Git through 80+ office hours',
+      'instructed 34 students weekly in a dedicated C++ discussion section covering pointers and dynamic memory',
+      'collaborated with the instructor to refine curriculum across 28+ TAs and 18+ discussion sections, introducing deadline announcements and accessibility guidelines',
     ]
   },
 ]

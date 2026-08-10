@@ -43,14 +43,13 @@ function App() {
         <main className="main">
           <div className="pageContainer">
             <h1 className="siteName">Carlos Mendez</h1>
-            <p className="pageTitle">{page}</p>
+            <p className="pageTitle"><LocalTime /></p>
             <PageComponent />
           </div>
         </main>
         <footer className="footer">
           <div className="footerInner">
             <p>&copy; 2026 Carlos Mendez</p>
-            <LocalTime />
           </div>
         </footer>
       </div>

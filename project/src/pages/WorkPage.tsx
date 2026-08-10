@@ -4,7 +4,7 @@ import { workExperiences } from '../data/experiences'
 export function WorkPage() {
   return (
     <div className="introduction">
-      <div className="description">
+      <div className="description experienceSections">
         {workExperiences.map((exp, i) => (
           <ExperienceItem key={i} exp={exp} />
         ))}

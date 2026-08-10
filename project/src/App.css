@@ -12,7 +12,7 @@
   font-family: 'Open Sans', sans-serif;
   line-height: 1.6;
   height: 100vh;
-  overflow-y: scroll;
+  overflow-y: auto;
   background: var(--bg);
   color: var(--text-primary);
   transition: background 0.3s, color 0.3s;
@@ -303,12 +303,13 @@
 }
 
 .entriesSidebarTitle {
-  font-weight: 500;
+  font-weight: 400;
   margin-bottom: 0.8em;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  font-size: 0.85rem;
-  letter-spacing: 0.05em;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  font-size: 0.95rem;
 }
 
 .fileTreeList {
@@ -479,7 +480,6 @@
   display: flex;
   flex-direction: column;
   gap: 1em;
-  padding-bottom: 4em;
   width: 100%;
 }
 
@@ -507,10 +507,22 @@
   font-size: 0.95rem;
 }
 
+.experienceSections {
+  gap: 2em;
+}
+
+.experienceSection .experienceItem:last-child {
+  margin-bottom: 0;
+}
+
+.experienceSections > .experienceItem:last-child {
+  margin-bottom: 0;
+}
+
 .description hr {
   border: none;
   border-top: 2px solid var(--hr);
-  margin: 20px 0;
+  margin: 0;
 }
 
 .dottedLink {
@@ -531,6 +543,14 @@
   align-items: baseline;
 }
 
+.experienceRole {
+  font-weight: 500;
+}
+
+.experienceDate {
+  margin-left: auto;
+}
+
 .bulletLabel {
   color: var(--text-secondary);
   font-weight: 500;
@@ -542,11 +562,19 @@
   color: var(--text-secondary);
   font-weight: 400;
   margin-top: 0.1em;
-  padding-left: 1.2em;
+  list-style: none;
+  padding-left: 0;
 }
 
 .experienceDesc li {
+  display: flex;
+  gap: 0.4em;
   margin-bottom: 0.4em;
+}
+
+.experienceDesc li::before {
+  content: "-";
+  flex-shrink: 0;
 }
 
 .photosContainer {
@@ -668,5 +696,3 @@
     transform: scale(1) translateY(0);
   }
 }
-
-

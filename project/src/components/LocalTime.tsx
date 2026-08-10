@@ -11,5 +11,5 @@ function useEasternTime() {
 
 export function LocalTime() {
   const time = useEasternTime()
-  return <p>Eastern time: {time.toLocaleTimeString('en-US', { timeZone: 'America/New_York' })}</p>
+  return <span>EST: {time.toLocaleTimeString('en-US', { timeZone: 'America/New_York' })}</span>
 }

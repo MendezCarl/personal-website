@@ -18,3 +18,4 @@ The tracks and challenges offered were amazing too. I believe the LAHacks team d
 
 ### people
 
+The staff for LAHacks26 were all very friendly and professional. They were also very helpful. All the hackers we met during Anthony and I time in LA were also very friendly and I hope I can stay connected with them.

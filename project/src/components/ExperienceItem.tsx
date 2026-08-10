@@ -4,11 +4,11 @@ export function ExperienceItem({ exp, bulletLabel }: { exp: Experience; bulletLa
   const nonEmpty = exp.descriptions.filter(d => d)
   return (
     <div className="experienceItem">
-      <div className="experienceHeader" style={{ marginBottom: 0 }}>
-        <p style={{ fontWeight: 500 }}>{exp.role}</p>
+      <div className="experienceHeader">
+        <p className="experienceRole">{exp.role}</p>
         {' '}@{' '}
         <p>{exp.company}</p>
-        <p style={{ marginLeft: 'auto' }}>{exp.date}</p>
+        <p className="experienceDate">{exp.date}</p>
       </div>
       {nonEmpty.length > 0 && (
         <>

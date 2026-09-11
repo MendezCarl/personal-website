@@ -2,7 +2,16 @@ import type { Experience } from '../types'
 
 export const workExperiences: Experience[] = [
   {
-    role: 'software engineering intern',
+    role: 'software engineer intern',
+    company: 'ufit research computing',
+    date: 'august 2026 - present',
+    descriptions: [
+      'programmed linux shell tools to deploy, test, troubleshoot, and maintain applications running across HPC environments',
+      'created HPC module usage statistics monitoring software to identify adoption trends and potential deprecation candidates',
+    ]
+  },
+  {
+    role: 'software engineer intern',
     company: 'streamline technologies',
     date: 'may 2026 - aug 2026',
     descriptions: [
@@ -11,6 +20,7 @@ export const workExperiences: Experience[] = [
       'redesigned an internal notification service by extending the backend, evolving the MySQL schema, and automating manual workflows to reducing processing time from 48 hours to 8 hours while eliminating cross-team handoffs',
     ]
   },
+
 ]
 
 export const universityExperiences: Experience[] = [

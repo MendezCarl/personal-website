@@ -16,9 +16,9 @@ const pageComponents: Record<Page, FC> = {
   Entries: EntriesPage,
 }
 
-function App() {
-  const [page, setPage] = useState<Page>('Home')
-  const PageComponent = pageComponents[page]
+function App({ initialPage = 'Home', entriesPage }: { initialPage?: Page, entriesPage?: FC }) {
+  const [page, setPage] = useState<Page>(initialPage)
+  const PageComponent = page === 'Entries' && entriesPage ? entriesPage : pageComponents[page]
 
   return (
     <SiteLayout page={page} setPage={setPage}>

@@ -11,7 +11,7 @@ type Snapshot = ReturnType<typeof journalSnapshot>
 export function JournalPreview() {
   const [document, setDocument] = useState(initialText)
   const [design, setDesign] = useState<Design>({
-    background: '#fffdf7', accent: '#b45336', font: 'serif',
+    background: '#ffffff', accent: '#4a4a4a', font: 'sans',
   })
   const [mode, setMode] = useState<'write' | 'read'>('write')
   const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop')
@@ -62,10 +62,10 @@ export function JournalPreview() {
   }
 
   return (
-    <main className="journalStudio">
+    <section className="journalStudio" aria-label="Entry editor preview">
       <header className="journalStudioHeader">
-        <div><p className="journalEyebrow">THE JOURNAL / LOCAL PREVIEW</p><h1>A little room to create.</h1></div>
-        <a href="/">Back to website ↗</a>
+        <h2 className="sectionTitle">entry editor <span className="journalPreviewLabel">/ local preview</span></h2>
+        <a href="/">back to website</a>
       </header>
       <p className="journalLocalNotice">Try writing and styling a page. Nothing is published or sent to a server.
         Refreshing or closing this tab clears your changes and snapshots.</p>
@@ -83,8 +83,10 @@ export function JournalPreview() {
           </div>
           <div className="journalPaperWrap">
             <article className={`journalPaper journalPaper-${width} journalFont-${design.font}`}
-              style={{ background: design.background, '--journal-accent': design.accent } as CSSProperties}>
-              <div className="journalPaperLabel">FIELD NOTES <span>01 / YOUR STORY</span></div>
+              style={{
+                background: design.background === '#ffffff' ? 'var(--bg)' : design.background,
+                '--journal-accent': design.accent === '#4a4a4a' ? 'var(--text-primary)' : design.accent,
+              } as CSSProperties}>
               <div hidden={mode !== 'write'}>
                 <div className="journalToolbar" role="group" aria-label="Text formatting">
                   <label className="journalScreenReader" htmlFor="journal-heading">Text style</label>
@@ -134,12 +136,11 @@ export function JournalPreview() {
                 <EditorContent editor={editor} className="journalText" />
               </div>
               {mode === 'read' && <div className="journalText journalReadPreview"><RichTextPreview document={document} /></div>}
-              <footer className="journalPaperFooter">a moment, kept.</footer>
             </article>
           </div>
         </section>
         <aside className="journalDesign" aria-label="Entry design">
-          <p className="journalEyebrow">MAKE IT YOURS</p><h2>Page details</h2>
+          <h2 className="sectionTitle">entry design</h2>
           <label htmlFor="journal-background">Paper color</label>
           <div className="journalColor"><input id="journal-background" type="color" value={design.background}
             onChange={event => changeDesign({ background: event.target.value })} /><span>{design.background}</span></div>
@@ -148,10 +149,10 @@ export function JournalPreview() {
             onChange={event => changeDesign({ accent: event.target.value })} /><span>{design.accent}</span></div>
           <label htmlFor="journal-font">Writing style</label>
           <select id="journal-font" value={design.font} onChange={event => changeDesign({ font: event.target.value as Design['font'] })}>
-            <option value="serif">Bookish / serif</option><option value="sans">Clean / sans serif</option><option value="mono">Typewriter / mono</option>
+            <option value="serif">Serif</option><option value="sans">Site default / sans serif</option><option value="mono">Monospace</option>
           </select>
           <hr />
-          <h3>Try a round trip</h3>
+          <h3 className="sectionTitle">snapshot</h3>
           <p>Store a snapshot, make an edit, then reopen it to check your text and page design.</p>
           <button className="journalPrimary" type="button" disabled={!editor || Boolean(conversionError)} onClick={() => {
             setSaved(JSON.stringify(journalSnapshot(document, design)))
@@ -176,6 +177,6 @@ export function JournalPreview() {
           <p className="journalNext">Photos, stickers, free positioning, and publishing will follow in separate steps.</p>
         </aside>
       </div>
-    </main>
+    </section>
   )
 }

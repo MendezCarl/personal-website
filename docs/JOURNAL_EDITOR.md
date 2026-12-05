@@ -36,6 +36,10 @@ production entry bundle. The public app does not link to the preview.
   and StarterKit. No Tiptap cloud, account, Pro extension, or service subscription.
 - An in-house toolbar for headings 1–6, bold/italic/strike, inline code, lists,
   quotes, plain code blocks, dividers, HTTP(S) links, and text undo/redo.
+- The existing site shell (sidebar, name/time header, footer and theme toggle),
+  site typography, dotted links, rectangular controls and shared light/dark tokens.
+  The default entry appearance follows the site; custom colors and fonts remain
+  opt-in design controls.
 - Paper/accent color and serif/sans/mono presets, plus wide/phone reading widths.
   These are responsive text previews, not the final free-positioned canvas.
 - An in-house read renderer that creates React elements and treats text as text.

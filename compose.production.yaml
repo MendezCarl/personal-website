@@ -63,7 +63,7 @@ services:
     volumes:
       - /var/lib/personal-website/journal:/var/lib/personal-website
     healthcheck:
-      test: [CMD, python, -m, app.operations, check]
+      test: [CMD, python, -m, app.backup_health]
       interval: 60s
       timeout: 10s
       retries: 2

@@ -18,6 +18,7 @@ from alembic.script import ScriptDirectory
 from botocore.config import Config as AWSConfig
 from botocore.exceptions import ClientError
 
+from app.backup_health import check
 from app.storage.backup import copy_database, verify
 from app.storage.database import API_ROOT, configured_path, migrate
 
@@ -198,13 +199,6 @@ def prepare():
     migrate(source)
     backup(s3)
     print("Runtime secret loaded; migrations and off-host restore verification passed.")
-
-
-def check():
-    state = json.loads((configured_path().parent / "backup-status.json").read_text())
-    age = time.time() - state["last_success"]
-    if age < -60 or age > 7200:
-        raise ValueError("Off-host backup is stale")
 
 
 def main():

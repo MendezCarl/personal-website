@@ -30,7 +30,7 @@ jobs:
       - name: Test deployment cutover and rollback logic
         run: bash tests/deployment/test-deploy-container.sh
       - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: Build and package ARM64 container
         run: bash scripts/deployment/package-docker.sh "$RUNNER_TEMP/release.tar.gz"
       - name: Test production Compose container creation

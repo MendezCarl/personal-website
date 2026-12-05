@@ -65,7 +65,8 @@ Subsequent releases replace the container without reprovisioning the instance.
 ### New deployment (creates billable resources)
 
 Requires AWS CLI v2 authenticated to the intended account, permission to create
-IAM/network/EC2/S3/SSM resources, and `jq`. Local build uses Node 24 and npm.
+IAM/network/EC2/S3/SSM resources, and `jq`. Local frontend builds use Node 24 and
+pnpm 11.6.0. The FastAPI scaffold is local-only and is not deployed by this flow.
 Confirm account before deployment:
 
 ```bash
@@ -123,9 +124,9 @@ version you want published:
 
 ```bash
 export RELEASE_ID="$(date +%s)-1"
-bash scripts/package-docker.sh /tmp/personal-website-release.tar.gz
-WEBSITE_IMAGE="personal-website:$RELEASE_ID" bash scripts/test-docker.sh
-bash scripts/deploy-ec2.sh /tmp/personal-website-release.tar.gz
+bash scripts/deployment/package-docker.sh /tmp/personal-website-release.tar.gz
+WEBSITE_IMAGE="personal-website:$RELEASE_ID" bash tests/deployment/test-docker.sh
+bash scripts/deployment/deploy-ec2.sh /tmp/personal-website-release.tar.gz
 ```
 
 Check `http://<PublicIp>/` in a browser and confirm the actual site, not the initial
@@ -163,7 +164,7 @@ curl --fail --head https://carlmen.dev/
 Leave GitHub Pages enabled during propagation. Its workflow becomes a **manual
 fallback**; the existing Pages deployment remains served until you disable Pages.
 After the new HTTPS site is stable, disable GitHub Pages in repository Settings →
-Pages and remove the legacy `.github/workflows/deploy.yml` and `public/CNAME` if
+Pages and remove the legacy `.github/workflows/deploy.yml` and `apps/web/public/CNAME` if
 no longer needed. Neither affects the EC2 site.
 
 ## Operations and recovery

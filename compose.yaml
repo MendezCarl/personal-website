@@ -1,4 +1,27 @@
 services:
+  # Local-only scaffold; production bundles deploy the website service alone.
+  api:
+    profiles: [api]
+    image: personal-website-api:local
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 100
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
   website:
     image: ${WEBSITE_IMAGE:-personal-website:local}
     build:

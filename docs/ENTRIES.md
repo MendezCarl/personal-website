@@ -1,13 +1,14 @@
-# Entries (File Tree) System
+# Entries (file tree) system
 
-The Entries page displays a browsable file tree of markdown files. Files are auto-discovered from `src/content/` at build time — no code changes needed when adding or removing entries.
+The Entries page displays Markdown files discovered at build time under
+`apps/web/src/content/`. No component changes are needed to add/remove entries.
 
-## Adding an Entry
+## Adding or removing an entry
 
-Create a `.md` file anywhere under `src/content/`:
+Create a `.md` file under that directory:
 
-```
-src/content/
+```text
+apps/web/src/content/
 ├── travel/
 │   ├── tokyo-2025.md
 │   └── paris-notes.md
@@ -15,45 +16,43 @@ src/content/
     └── personal-website.md
 ```
 
-- Files at the root of `src/content/` appear as top-level files in the tree.
-- Files in subdirectories appear under a collapsible folder named after the directory.
-- The filename (without `.md`) becomes the file's display name in the tree.
-- The file content is loaded as raw text and displayed when selected.
+Root files become top-level entries; files in directories appear under folders.
+The filename without `.md` is the display name. Delete a file to exclude it from
+the next build. Entries are public website content, not developer documentation.
 
-## Removing an Entry
+## Implementation
 
-Delete the `.md` file. The next build will exclude it automatically.
-
-## How It Works
-
-`src/data/fileTree.ts` uses Vite's `import.meta.glob` to scan `src/content/**/*.md`:
+`apps/web/src/features/entries/loadEntries.ts` uses Vite's `import.meta.glob`:
 
 ```ts
-const modules = import.meta.glob('../content/**/*.md', {
+const modules = import.meta.glob('../../content/**/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>
 ```
 
-Paths are parsed to build a `FileEntry[]` tree (folders from directory names, files from filenames). The result is exported as a static `fileTree` constant, consumed by `EntriesPage` and rendered via the `FileTree` component.
+It normalizes paths and passes their Markdown content to the pure
+`buildFileTree` function. The loader is separate so a later API integration can
+replace build-time discovery without coupling the tree UI to Vite.
 
-## Type Definition
+The existing tree behavior uses first-level folders and filenames as selection
+keys. Keep filenames unique when authoring content; deeper nesting and stable IDs
+are separate future changes. Markdown is currently trusted repository content;
+before supporting uploads, add server-side validation and sanitize rendered HTML.
 
-```ts
-type FileEntry = {
-  name: string
-  type: 'folder' | 'file'
-  children?: FileEntry[]
-  content?: string
-}
-```
+## Key files
 
-## Key Files
+Paths below are relative to `apps/web/`:
 
 | File | Purpose |
 |---|---|
-| `src/data/fileTree.ts` | Glob loader + tree builder |
-| `src/pages/EntriesPage.tsx` | Page layout (file sidebar + content area) |
-| `src/components/FileTree.tsx` | Recursive tree renderer |
-| `src/content/` | All entry markdown files |
+| `src/features/entries/loadEntries.ts` | Build-time Markdown discovery |
+| `src/features/entries/buildFileTree.ts` | Pure tree builder |
+| `src/features/entries/types.ts` | Feature-specific data types |
+| `src/features/entries/EntriesPage.tsx` | Entry selection and rendering |
+| `src/features/entries/FileTree.tsx` | Recursive tree UI |
+| `tests/buildFileTree.test.ts` | Tree-builder unit tests |
+| `src/content/` | Published entry Markdown |
+
+Run `pnpm test` from the repository root to check the tree builder.

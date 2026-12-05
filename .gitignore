@@ -12,6 +12,16 @@ dist
 dist-ssr
 *.local
 
+# Python environments, caches and private configuration
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

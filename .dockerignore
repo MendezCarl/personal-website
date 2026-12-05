@@ -1,20 +1,31 @@
-# Allowlist: never send Git history, credentials, docs, local builds or node_modules
-# to the Docker builder. Only the files needed for the frontend are included.
+# Allowlist only build inputs for the web/API images. Never send Git history,
+# docs, local environments, dependencies or output to the builder.
 **
 !Dockerfile
 !package.json
-!package-lock.json
-!index.html
-!tsconfig*.json
-!vite.config.ts
-!src/
-!src/**
-!public/
-!public/**
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/
+!apps/web/
+!apps/web/package.json
+!apps/web/index.html
+!apps/web/tsconfig*.json
+!apps/web/vite.config.ts
+!apps/web/src/
+!apps/web/src/**
+!apps/web/public/
+!apps/web/public/**
+!apps/api/
+!apps/api/Dockerfile
+!apps/api/pyproject.toml
+!apps/api/uv.lock
+!apps/api/app/
+!apps/api/app/**
 !docker/
 !docker/Caddyfile
-# Defense in depth for sensitive files accidentally placed inside source folders.
 **/.env*
 **/*.pem
 **/*.key
 **/.DS_Store
+**/__pycache__/**
+**/*.pyc

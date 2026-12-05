@@ -1,0 +1,42 @@
+name: Validate FastAPI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.21'
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+      - name: Install locked dependencies (wheels only)
+        working-directory: apps/api
+        run: uv sync --locked --no-build
+      - name: Lint, format and test
+        working-directory: apps/api
+        run: |
+          uv run --locked --no-build ruff check .
+          uv run --locked --no-build ruff format --check .
+          uv run --locked --no-build pytest
+      - name: Audit Python dependencies
+        working-directory: apps/api
+        run: uv run --locked --no-build pip-audit --progress-spinner off
+      - name: Build and smoke-test local API image
+        run: |
+          docker compose --project-name api-ci --profile api build api
+          docker compose --project-name api-ci --profile api up --detach --no-build --pull never --wait api
+          curl --fail --silent http://127.0.0.1:8000/api/health | python3 -c 'import json, sys; assert json.load(sys.stdin) == {"status": "ok"}'
+      - name: Clean up API test container
+        if: always()
+        run: docker compose --project-name api-ci --profile api down

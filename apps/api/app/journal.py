@@ -184,7 +184,122 @@ class JournalDocument(StrictModel):
         return assets
 
 
-def validate_document(value: dict) -> JournalDocument:
+class FrameElement(StrictModel):
+    id: UUID
+    type: Literal["frame"]
+    background: Background = Field(default_factory=Background)
+    clip: bool = False
+
+
+class CanvasPlacement(Placement):
+    parent_id: UUID | None = None
+    # Flow items use y as a gap before the item, not an absolute coordinate.
+    flow: bool = False
+
+
+class CanvasLayout(Layout):
+    placements: dict[UUID, CanvasPlacement] = Field(max_length=200)
+
+
+class JournalDocumentV2(StrictModel):
+    schema_version: Literal[2] = 2
+    background: Background = Field(default_factory=Background)
+    accent_color: Color = "#c46032"
+    font: Literal["sans", "serif", "mono"] = "serif"
+    elements: list[
+        Annotated[
+            TextElement | ImageElement | ShapeElement | FrameElement,
+            Field(discriminator="type"),
+        ]
+    ] = Field(max_length=200)
+    desktop: CanvasLayout
+    # Preserved during v1 conversion; no mobile authoring in this iteration.
+    mobile: Layout | None = None
+    reading_order: list[UUID] = Field(max_length=200)
+
+    @model_validator(mode="after")
+    def validate_references(self) -> Self:
+        elements = {element.id: element for element in self.elements}
+        ids = set(elements)
+        if len(ids) != len(self.elements):
+            raise ValueError("Element IDs must be unique")
+        if set(self.reading_order) != ids or len(self.reading_order) != len(ids):
+            raise ValueError("Reading order must contain each element exactly once")
+        if set(self.desktop.placements) != ids:
+            raise ValueError("Desktop must position every element exactly once")
+        if self.mobile and set(self.mobile.placements) != ids:
+            raise ValueError("Legacy mobile layout must position every element")
+        for element_id, placement in self.desktop.placements.items():
+            if elements[element_id].type == "text" and (
+                not placement.flow or placement.rotation != 0
+            ):
+                raise ValueError("Text must flow without rotation")
+            seen = {element_id}
+            parent = placement.parent_id
+            depth = 0
+            while parent is not None:
+                if parent in seen or parent not in elements:
+                    raise ValueError("Invalid or cyclic frame parent")
+                if elements[parent].type != "frame":
+                    raise ValueError("Only frames can contain elements")
+                seen.add(parent)
+                depth += 1
+                if depth > 4:
+                    raise ValueError("Frame nesting exceeds four levels")
+                parent = self.desktop.placements[parent].parent_id
+        ordered = []
+
+        def visit(parent_id):
+            for element_id in self.reading_order:
+                if self.desktop.placements[element_id].parent_id == parent_id:
+                    ordered.append(element_id)
+                    visit(element_id)
+
+        visit(None)
+        if ordered != self.reading_order:
+            raise ValueError("Reading order must keep frame contents together")
+        if len(self.model_dump_json().encode()) > MAX_DOCUMENT_BYTES:
+            raise ValueError("Journal document exceeds the size limit")
+        return self
+
+    def asset_ids(self) -> set[str]:
+        assets = {
+            str(element.asset_id)
+            for element in self.elements
+            if isinstance(element, ImageElement)
+        }
+        for background in [self.background] + [
+            element.background
+            for element in self.elements
+            if isinstance(element, FrameElement)
+        ]:
+            if background.asset_id:
+                assets.add(str(background.asset_id))
+        return assets
+
+
+def convert_to_v2(value: dict) -> dict:
+    """Explicit copy conversion; immutable stored v1 revisions are never rewritten."""
+    document = validate_document(value)
+    if isinstance(document, JournalDocumentV2):
+        return document.model_dump(mode="json")
+    converted = document.model_dump(mode="json")
+    converted["schema_version"] = 2
+    previous_bottom = 0.0
+    for element_id in converted["reading_order"]:
+        placement = converted["desktop"]["placements"][element_id]
+        element = next(e for e in converted["elements"] if e["id"] == element_id)
+        placement["parent_id"] = None
+        placement["flow"] = element["type"] == "text"
+        if placement["flow"]:
+            old_y = placement["y"]
+            placement["y"] = max(0, old_y - previous_bottom)
+            previous_bottom = max(previous_bottom, old_y + placement["height"])
+            placement["rotation"] = 0
+    return validate_document(converted).model_dump(mode="json")
+
+
+def validate_document(value: dict) -> JournalDocument | JournalDocumentV2:
     # Bound recursive input before Pydantic descends into the rich-text tree.
     pending = [(value, 0)]
     count = 0
@@ -199,4 +314,5 @@ def validate_document(value: dict) -> JournalDocument:
             pending.extend((child, depth + 1) for child in node)
     if len(json.dumps(value, allow_nan=False).encode()) > MAX_DOCUMENT_BYTES:
         raise ValueError("Journal document exceeds the size limit")
-    return JournalDocument.model_validate(value)
+    model = JournalDocumentV2 if value.get("schema_version") == 2 else JournalDocument
+    return model.model_validate(value)

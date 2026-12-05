@@ -163,3 +163,35 @@ validated S3 upload/asset APIs; content import; renderer and mobile page builder
 and finally production capacity, backups, routing, and deployment. Each needs its
 own behavior and integration tests. Existing entries remain the public source
 until a verified import and explicit cutover.
+
+## Desktop folders and version 2
+
+Migration `0002_folders` adds logical `folders` with stable UUIDs, parent references
+and sibling-name uniqueness, plus `folder_id` and a `folder_path` JSON snapshot on
+each immutable entry revision. Existing revisions default to root; no Markdown
+files or historical revisions are rewritten. Category references remain intact
+for compatibility. Storage folder helpers enforce depth <=16 and reject unknown
+parents/cycles; a SQLite trigger also rejects cyclic parent updates.
+
+`save_draft(..., folder_id=...)` captures the chosen folder's ancestry and names
+inside the revision transaction. `published_entry` reads that revision's location
+snapshot. Draft moves and later folder moves/renames cannot change a published
+entry's location. Publish still switches the published revision pointer; it does
+not write to the repository. Folders are an authoring organization structure;
+changing public navigation requires publishing updated entry revisions. Folder
+deletion and folder-wide publication are not implemented.
+
+Version 2 adds frames, relative `parent_id` placement, optional clipping and
+explicit `flow`. Text must flow without its own rotation. The y value is a gap
+before flow items; their height is a minimum. Frames can rotate as a group and
+retain child dimensions on resize. Frame ancestry is limited to four; reading
+order is a depth-first sequence with each frame's descendants contiguous. Layers
+remain independent and scoped to each parent. Frame background assets participate
+in revision asset references and publication gating.
+
+New v2 documents need only a desktop layout. An optional v1 mobile layout is
+retained during explicit conversion, but mobile authoring is deferred. Call
+`convert_to_v2` deliberately to produce a new copy; v1 validation and immutable
+stored documents remain supported. Text rotation/overlap may change during this
+flow conversion and should be reviewed before publishing. The local browser
+editor is not connected to these storage functions. See [the desktop editor](JOURNAL_EDITOR.md).

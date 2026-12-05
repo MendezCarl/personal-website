@@ -11,6 +11,13 @@ categories = sa.Table(
     sa.Column("name", sa.Text, nullable=False),
     sa.Column("sort_order", sa.Integer, nullable=False),
 )
+folders = sa.Table(
+    "folders",
+    metadata,
+    sa.Column("id", sa.Text, primary_key=True),
+    sa.Column("parent_id", sa.Text),
+    sa.Column("name", sa.Text, nullable=False),
+)
 entries = sa.Table(
     "entries",
     metadata,
@@ -33,6 +40,8 @@ revisions = sa.Table(
     sa.Column("title", sa.Text, nullable=False),
     sa.Column("category_id", sa.Text),
     sa.Column("document", sa.JSON, nullable=False),
+    sa.Column("folder_id", sa.Text),
+    sa.Column("folder_path", sa.JSON, nullable=False),
     sa.Column("created_at", sa.Text, nullable=False),
 )
 assets = sa.Table(

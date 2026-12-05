@@ -8,6 +8,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection, Engine
 
 from app.journal import validate_document
+from app.storage.folders import folder_path
 from app.storage.tables import assets, entries, revision_assets, revisions
 
 
@@ -63,6 +64,7 @@ def save_draft(
     title: str,
     document: dict,
     category_id: str | None = None,
+    folder_id: str | None = None,
 ) -> str:
     if not title.strip() or len(title) > 200:
         raise ValueError("Title must contain between 1 and 200 characters")
@@ -71,6 +73,7 @@ def save_draft(
     revision_id = str(uuid4())
     with engine.begin() as connection:
         entry = claim(connection, entry_id, expected_version)
+        location = folder_path(connection, folder_id)
         found = (
             set(
                 connection.execute(
@@ -89,6 +92,8 @@ def save_draft(
                 number=entry["version"],
                 title=title,
                 category_id=category_id,
+                folder_id=folder_id,
+                folder_path=location,
                 document=journal.model_dump(mode="json"),
                 created_at=timestamp(),
             )
@@ -178,6 +183,8 @@ def published_entry(engine: Engine, slug: str) -> dict | None:
                     revisions.c.id.label("revision_id"),
                     revisions.c.title,
                     revisions.c.category_id,
+                    revisions.c.folder_id,
+                    revisions.c.folder_path,
                     revisions.c.document,
                 )
                 .join(

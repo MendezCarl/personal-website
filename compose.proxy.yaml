@@ -1,0 +1,33 @@
+# The existing Caddy binary in the frontend image also runs the TLS edge proxy.
+services:
+  proxy:
+    image: ${WEBSITE_IMAGE:?Set WEBSITE_IMAGE}
+    command: [run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 48m
+    memswap_limit: 64m
+    environment:
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /config
+    tmpfs: [/tmp:size=16m,mode=1777]
+    ports:
+      - '${PROXY_HTTP_PORT:-80}:8080'
+      - '${PROXY_HTTPS_PORT:-443}:8443'
+    volumes:
+      - ./proxy.Caddyfile:/etc/caddy/Caddyfile:ro
+      - /var/lib/personal-website/caddy/data:/data
+      - /var/lib/personal-website/caddy/config:/config
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 10s
+      timeout: 3s
+      start_period: 10s
+      retries: 4
+    logging:
+      driver: json-file
+      options: {max-size: 2m, max-file: '2'}

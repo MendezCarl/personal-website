@@ -9,6 +9,8 @@ set -euo pipefail
 mkdir -p /mock-bin /fixture /etc/caddy
 export PATH="/mock-bin:$PATH" DOMAIN_NAME=example.com
 : > /fixture/image.tar
+: > /fixture/api-image.tar
+printf 'services: {}\n' > /fixture/compose.production.yaml
 printf 'services: {}\n' > /fixture/compose.yaml
 cat > /mock-bin/docker <<'MOCK'
 #!/bin/bash
@@ -16,6 +18,8 @@ set -eu
 printf '%s\n' "$*" >> /tmp/docker-calls
 case "$*" in
   'image inspect '*) echo arm64 ;;
+  'run '*validate*) exit "${FAIL_CADDY:-0}" ;;
+  *'compose '*' run '*) if [ "${FAIL_PREPARE:-0}" = 1 ]; then exit 1; fi ;;
   *'compose '*' up '*)
     if [[ "$*" == *'/releases/2-1/'* ]] && [ "${FAIL_NEW:-0}" = 1 ]; then exit 1; fi ;;
 esac
@@ -30,14 +34,14 @@ exit 0
 MOCK
 cat > /mock-bin/curl <<'MOCK'
 #!/bin/bash
-if [ "${FAIL_PROXY:-0}" = 1 ]; then printf 'unexpected response'; else printf ok; fi
+if [[ "$*" == *write-out* ]]; then printf 401; elif [ "${FAIL_PROXY:-0}" = 1 ]; then printf 'unexpected response'; else printf ok; fi
 MOCK
 chmod +x /mock-bin/*
 reset_fixture() {
   rm -rf /opt/personal-website
   rm -f /etc/caddy/Caddyfile.pre-docker /tmp/docker-calls
   printf 'original static config\n' > /etc/caddy/Caddyfile
-  export FAIL_NEW=0 FAIL_CADDY=0 FAIL_PROXY=0
+  export FAIL_NEW=0 FAIL_CADDY=0 FAIL_PROXY=0 FAIL_PREPARE=0 JOURNAL_ENABLED=false
 }
 previous_release() {
   mkdir -p /opt/personal-website/releases/1-1
@@ -81,6 +85,25 @@ grep -q '/releases/1-1/compose.yaml up' /tmp/docker-calls
 reset_fixture
 previous_release
 export FAIL_PROXY=1
+expect_failure
+test "$(readlink /opt/personal-website/current)" = /opt/personal-website/releases/1-1
+
+reset_fixture
+printf 'services: {}\n' > /fixture/compose.proxy.yaml
+mkdir -p /var/lib/caddy/.local/share/caddy/certificates
+printf 'retained certificate fixture\n' > /var/lib/caddy/.local/share/caddy/certificates/test
+export JOURNAL_ENABLED=true JOURNAL_GITHUB_CLIENT_ID=testClient JOURNAL_OWNER_GITHUB_ID=196239342 JOURNAL_SECRET_PARAMETER=/website/secret JOURNAL_BACKUP_BUCKET=private-backups
+bash /test/deploy-container.sh /fixture 2-1
+grep -q 'reverse_proxy api:8000' /opt/personal-website/releases/2-1/proxy.Caddyfile
+grep -q 'retained certificate fixture' /var/lib/personal-website/caddy/data/caddy/certificates/test
+grep -q 'up.*proxy' /tmp/docker-calls
+grep -q 'run --rm --no-deps journal-prepare' /tmp/docker-calls
+grep -q 'api journal-backups' /tmp/docker-calls
+! grep -q GITHUB_CLIENT_SECRET /opt/personal-website/releases/2-1/.env
+
+reset_fixture
+previous_release
+export JOURNAL_ENABLED=true FAIL_PREPARE=1
 expect_failure
 test "$(readlink /opt/personal-website/current)" = /opt/personal-website/releases/1-1
 

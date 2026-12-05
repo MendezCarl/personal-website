@@ -1,0 +1,73 @@
+# Applied only by the reviewed journal deployment. Application jobs stay in Docker.
+x-journal: &journal
+  image: ${API_IMAGE:?Set API_IMAGE}
+  profiles: [api]
+  user: '65534:65534'
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 64
+  mem_limit: 96m
+  memswap_limit: 128m
+  tmpfs: [/tmp:size=16m,mode=1777]
+  environment: &journal-env
+    AWS_DEFAULT_REGION: us-east-2
+    AWS_REGION: us-east-2
+    JOURNAL_DATABASE_PATH: /var/lib/personal-website/journal.sqlite3
+    JOURNAL_ORIGIN: https://${DOMAIN_NAME:?Set DOMAIN_NAME}
+    GITHUB_CLIENT_ID: ${JOURNAL_GITHUB_CLIENT_ID:?Set JOURNAL_GITHUB_CLIENT_ID}
+    JOURNAL_OWNER_GITHUB_ID: ${JOURNAL_OWNER_GITHUB_ID:?Set JOURNAL_OWNER_GITHUB_ID}
+    GITHUB_CLIENT_SECRET_FILE: /run/journal-secrets/github-client-secret
+    JOURNAL_SECRET_PARAMETER: ${JOURNAL_SECRET_PARAMETER:?Set JOURNAL_SECRET_PARAMETER}
+    JOURNAL_BACKUP_BUCKET: ${JOURNAL_BACKUP_BUCKET:?Set JOURNAL_BACKUP_BUCKET}
+  volumes:
+    - /var/lib/personal-website/journal:/var/lib/personal-website
+    - journal_secrets:/run/journal-secrets
+  logging:
+    driver: json-file
+    options: {max-size: 2m, max-file: '2'}
+
+services:
+  api:
+    image: ${API_IMAGE:?Set API_IMAGE}
+    restart: unless-stopped
+    mem_limit: 96m
+    memswap_limit: 128m
+    environment:
+      <<: *journal-env
+      AWS_EC2_METADATA_DISABLED: 'true'
+    volumes:
+      - /var/lib/personal-website/journal:/var/lib/personal-website
+      - journal_secrets:/run/journal-secrets:ro
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  journal-prepare:
+    <<: *journal
+    # Only these non-listening operations jobs can reach IMDSv2 on the host.
+    # Preserve the instance's hop limit of 1; the API cannot fetch AWS credentials.
+    network_mode: host
+    command: [python, -m, app.operations, prepare]
+    healthcheck: {disable: true}
+
+  journal-backups:
+    <<: *journal
+    network_mode: host
+    restart: unless-stopped
+    command: [python, -m, app.operations, daemon]
+    volumes:
+      - /var/lib/personal-website/journal:/var/lib/personal-website
+    healthcheck:
+      test: [CMD, python, -m, app.operations, check]
+      interval: 60s
+      timeout: 10s
+      retries: 2
+      start_period: 60s
+
+volumes:
+  journal_secrets:

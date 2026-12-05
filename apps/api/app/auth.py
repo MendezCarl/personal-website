@@ -6,6 +6,7 @@ import os
 import secrets
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 import httpx
@@ -87,6 +88,13 @@ class AuthSettings:
             "JOURNAL_OWNER_GITHUB_ID",
         )
         values = [os.environ.get(key, "") for key in keys]
+        secret_file = os.environ.get("GITHUB_CLIENT_SECRET_FILE")
+        if secret_file:
+            if values[2]:
+                raise ValueError(
+                    "Configure a secret file or environment secret, not both"
+                )
+            values[2] = Path(secret_file).read_text().strip()
         if not any(values):
             return None
         return cls(*values)

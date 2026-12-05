@@ -1,5 +1,10 @@
 # personal-website on EC2
 
+Production journal deployment is prepared separately; see
+[Docker runtime, Parameter Store, backups and activation](PRODUCTION_JOURNAL.md).
+The historical static-only instructions below apply until that rollout is enabled.
+
+
 ## Public documentation
 
 This guide is intentionally safe to publish. Run commands from the repository

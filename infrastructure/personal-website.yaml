@@ -18,7 +18,25 @@ Parameters:
     AllowedPattern: '[a-z0-9][a-z0-9.-]+[a-z0-9]'
   UbuntuAmi:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+    # Create this Standard String from the running instance ImageId before update.
+    Default: /personal-website/production/pinned-ubuntu-ami
+  JournalEnabled:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+    Description: Enable after credentials, capacity and backup verification
+  JournalGitHubClientId:
+    Type: String
+    Default: Ov23li7gBZwONRyhAPih
+    AllowedPattern: '[A-Za-z0-9]+'
+  JournalOwnerGitHubId:
+    Type: String
+    Default: '196239342'
+    AllowedPattern: '[0-9]+'
+  JournalSecretParameter:
+    Type: String
+    Default: /personal-website/production/github-client-secret
+    AllowedPattern: '/[A-Za-z0-9/_-]+'
 Resources:
   # Dedicated networking avoids modifying the account's default VPC.
   Vpc:
@@ -107,7 +125,42 @@ Resources:
             Resource: [!GetAtt Artifacts.Arn, !Sub '${Artifacts.Arn}/*']
             Condition:
               Bool: {aws:SecureTransport: 'false'}
-  # EC2 can read releases and register with SSM; it cannot write artifacts.
+  JournalBackups:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - {Id: Hourly, Status: Enabled, Prefix: hourly/, ExpirationInDays: 2, NoncurrentVersionExpiration: {NoncurrentDays: 2}}
+          - {Id: Daily, Status: Enabled, Prefix: daily/, ExpirationInDays: 30, NoncurrentVersionExpiration: {NoncurrentDays: 2}}
+          - {Id: Monthly, Status: Enabled, Prefix: monthly/, ExpirationInDays: 366, NoncurrentVersionExpiration: {NoncurrentDays: 2}}
+          - {Id: Predeploy, Status: Enabled, Prefix: predeploy/, ExpirationInDays: 30, NoncurrentVersionExpiration: {NoncurrentDays: 2}}
+  JournalBackupPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref JournalBackups
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt JournalBackups.Arn, !Sub '${JournalBackups.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+  # EC2 can read releases; Docker jobs can read one secret and write/read backups.
   InstanceRole:
     Type: AWS::IAM::Role
     Properties:
@@ -127,6 +180,24 @@ Resources:
               - Effect: Allow
                 Action: s3:GetObject
                 Resource: !Sub '${Artifacts.Arn}/releases/*'
+        - PolicyName: JournalRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # The SSM managed policy otherwise permits arbitrary parameter reads.
+              - Effect: Deny
+                Action: [ssm:GetParameter, ssm:GetParameters, ssm:GetParametersByPath]
+                NotResource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${JournalSecretParameter}'
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${JournalSecretParameter}'
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:GetObjectVersion]
+                Resource:
+                  - !Sub '${JournalBackups.Arn}/hourly/*'
+                  - !Sub '${JournalBackups.Arn}/daily/*'
+                  - !Sub '${JournalBackups.Arn}/monthly/*'
+                  - !Sub '${JournalBackups.Arn}/predeploy/*'
   InstanceProfile:
     Type: AWS::IAM::InstanceProfile
     Properties:
@@ -293,6 +364,7 @@ Resources:
                 - !Sub 'aws s3 cp "s3://${Artifacts}/releases/{{ Release }}.tar.gz" "$work/release.tar.gz" --only-show-errors'
                 - 'echo "{{ Checksum }}  $work/release.tar.gz" | sha256sum --check --status'
                 - 'tar -xzf "$work/release.tar.gz" -C "$work" --no-same-owner --no-same-permissions'
+                - !Sub 'export JOURNAL_ENABLED="${JournalEnabled}" JOURNAL_GITHUB_CLIENT_ID="${JournalGitHubClientId}" JOURNAL_OWNER_GITHUB_ID="${JournalOwnerGitHubId}" JOURNAL_SECRET_PARAMETER="${JournalSecretParameter}" JOURNAL_BACKUP_BUCKET="${JournalBackups}"'
                 - !Sub 'DOMAIN_NAME="${DomainName}" bash "$work/deploy-container.sh" "$work" "{{ Release }}"'
   # Account-global resource. Reuse an existing provider instead of creating a
   # second provider for the same URL if this template is used in another account.
@@ -338,6 +410,12 @@ Resources:
                 Action: cloudformation:DescribeStacks
                 Resource: !Ref AWS::StackId
 Outputs:
+  JournalBackupBucket:
+    Description: Private versioned journal snapshots
+    Value: !Ref JournalBackups
+  JournalSecretParameterName:
+    Description: Create separately as a Standard SecureString; never supply its value to CloudFormation
+    Value: !Ref JournalSecretParameter
   PublicIp:
     Description: Set the Namecheap apex A record to this address
     Value: !Ref Address

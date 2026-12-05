@@ -1,5 +1,10 @@
 # Docker deployment
 
+Production journal deployment is prepared separately; see
+[Docker runtime, Parameter Store, backups and activation](PRODUCTION_JOURNAL.md).
+The historical static-only instructions below apply until that rollout is enabled.
+
+
 Production deployment still serves the static React/Vite site only. A local-only
 FastAPI service is available through the optional `api` Compose profile.
 Owner login and draft APIs require explicit configuration and migrations; uploads

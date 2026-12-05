@@ -9,10 +9,9 @@ autosave, network writes, or publishing. The public website remains unchanged.
 Snapshots live only in React memory as serialized journal JSON and disappear on
 refresh or tab closure. Do not use the preview to store the only copy of a draft.
 
-The Tiptap PR targets `codex/journal-storage` while that storage PR is unmerged.
-Review it as a separate change; merge the storage PR first and then retarget the
-editor PR to `main` before considering its merge. Do not merge the child into the
-parent accidentally or treat approval of one PR as approval of both.
+The storage foundation and editor were delivered as separate PRs. For further
+work, start a new focused branch from current `origin/main`; do not use the
+historical feature branches as the base for new work.
 
 ## Open the preview
 

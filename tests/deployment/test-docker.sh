@@ -18,6 +18,11 @@ curl --fail --silent "$base/" > "$work/index.html"
 grep -q 'id="root"' "$work/index.html"
 asset=$(grep -o 'src="/assets/[^"]*\.js"' "$work/index.html" | head -n 1 | cut -d '"' -f 2)
 test -n "$asset"
+curl --fail --silent "$base$asset" > "$work/app.js"
+if grep -Eq '__journal-preview|THE JOURNAL / LOCAL PREVIEW' "$work/app.js"; then
+  echo 'Development journal editor leaked into the production bundle.' >&2
+  exit 1
+fi
 curl --fail --silent --head "$base$asset" > "$work/headers"
 grep -qi 'Cache-Control: public, max-age=31536000, immutable' "$work/headers"
 curl --fail --silent "$base/test-spa-route" > "$work/spa.html"

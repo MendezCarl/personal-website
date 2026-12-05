@@ -25,7 +25,7 @@ Moving documentation into `docs/` does not change its visibility.
 - Elastic IP keeps Namecheap's DNS target stable across instance stops/starts.
 - Private encrypted/versioned S3 stores deployment bundles, not the live site.
 - GitHub OIDC trusts **only `MendezCarl/personal-website` on `main`**. No AWS keys
-  are stored in GitHub. PRs targeting `main` build but never deploy. Merging a PR
+  are stored in GitHub. PRs build but never deploy, including stacked feature PRs. Merging a PR
   triggers deployment through the resulting push to `main`.
 - CI may upload release objects and invoke one restricted SSM document on this
   instance. It cannot change infrastructure or invoke other SSM documents.

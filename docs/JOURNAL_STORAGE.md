@@ -16,9 +16,10 @@ stickers, shapes, custom backgrounds, rotation, and layer ordering. Store the
 canonical document as versioned JSON in SQLite, not HTML or Markdown files in S3.
 Store image bytes in private S3 and refer to assets by immutable UUIDs rather than
 URLs. A browser page builder and renderer will consume this contract later.
-The initial server contract is deliberately independent of any editor vendor;
-an adapter must round-trip the supported document subset before an editor ships.
-It is not native Tiptap JSON: heading levels and link URLs are normalized fields.
+The server contract is independent of the editor vendor. The local Tiptap preview
+uses an explicit adapter with round-trip tests for the supported subset. It is
+not native Tiptap JSON: heading levels and link URLs are normalized fields. See
+[the editor preview](JOURNAL_EDITOR.md) for its local-only scope and limitations.
 
 `app/journal.py` defines version 1:
 

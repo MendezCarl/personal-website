@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "background": {
+    "color": "#fffdf7"
+  },
+  "accent_color": "#b45336",
+  "font": "serif",
+  "elements": [
+    {
+      "id": "d17f4138-dffc-49f2-8bfa-8db6d1c9d292",
+      "type": "text",
+      "document": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "level": 2,
+            "content": [
+              {
+                "type": "text",
+                "text": "Field notes"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Bold",
+                "marks": [
+                  {
+                    "type": "bold"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": " italic",
+                "marks": [
+                  {
+                    "type": "italic"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": " strike",
+                "marks": [
+                  {
+                    "type": "strike"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": " code",
+                "marks": [
+                  {
+                    "type": "code"
+                  }
+                ]
+              },
+              {
+                "type": "hardBreak"
+              },
+              {
+                "type": "text",
+                "text": "a link",
+                "marks": [
+                  {
+                    "type": "link",
+                    "href": "https://example.com/notes?day=1&view=journal"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": " <script>alert(\"just text\")</script>"
+              }
+            ]
+          },
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "A small moment"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "orderedList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "A big idea"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "blockquote",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Something worth remembering."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "codeBlock",
+            "content": [
+              {
+                "type": "text",
+                "text": "print(\"hello\")\nprint(\"world\")"
+              }
+            ]
+          },
+          {
+            "type": "horizontalRule"
+          }
+        ]
+      }
+    }
+  ],
+  "desktop": {
+    "canvas_width": 1200,
+    "min_height": 800,
+    "placements": {
+      "d17f4138-dffc-49f2-8bfa-8db6d1c9d292": {
+        "x": 80,
+        "y": 80,
+        "width": 1040,
+        "height": 300
+      }
+    }
+  },
+  "mobile": {
+    "canvas_width": 390,
+    "min_height": 800,
+    "placements": {
+      "d17f4138-dffc-49f2-8bfa-8db6d1c9d292": {
+        "x": 24,
+        "y": 40,
+        "width": 342,
+        "height": 300
+      }
+    }
+  },
+  "reading_order": [
+    "d17f4138-dffc-49f2-8bfa-8db6d1c9d292"
+  ]
+}

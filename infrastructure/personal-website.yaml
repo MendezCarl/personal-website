@@ -1,0 +1,350 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Personal website on one EC2 instance with Caddy HTTPS and keyless GitHub main-branch deployments.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    ref:
+      - at: DEPLOY.md
+        has: deployment, DNS cutover, recovery and cost tradeoffs
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: MendezCarl/personal-website
+    AllowedPattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+'
+  DomainName:
+    Type: String
+    Default: carlmen.dev
+    AllowedPattern: '[a-z0-9][a-z0-9.-]+[a-z0-9]'
+  UbuntuAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+Resources:
+  # Dedicated networking avoids modifying the account's default VPC.
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: !Ref AWS::StackName}]
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref Gateway
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.42.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+  InternetRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Gateway
+  RouteAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref Subnet
+      RouteTableId: !Ref RouteTable
+  # Public web ports are deliberate; no SSH ingress. Outbound internet is
+  # required for SSM, S3, package updates and ACME certificate issuance.
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public HTTP/HTTPS only; administration via SSM
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+      SecurityGroupEgress:
+        - {IpProtocol: '-1', CidrIp: 0.0.0.0/0}
+  # Private artifacts only, never used as public website hosting. Retain on
+  # deletion/replacement so a stack accident doesn't destroy release history.
+  Artifacts:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldReleases
+            Status: Enabled
+            ExpirationInDays: 90
+            NoncurrentVersionExpiration: {NoncurrentDays: 30}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  ArtifactPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Artifacts
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt Artifacts.Arn, !Sub '${Artifacts.Arn}/*']
+            Condition:
+              Bool: {aws:SecureTransport: 'false'}
+  # EC2 can read releases and register with SSM; it cannot write artifacts.
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: ReadReleases
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${Artifacts.Arn}/releases/*'
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+  # One small Graviton instance; no HA. Encrypted disk, IMDSv2, and standard
+  # CPU credits avoid accidental surplus-credit charges. Bootstrap runs once;
+  # user-data changes require replacement/reprovisioning, not just an update.
+  LaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref UbuntuAmi
+        InstanceType: t4g.nano
+        CreditSpecification: {CpuCredits: standard}
+        IamInstanceProfile: {Name: !Ref InstanceProfile}
+        MetadataOptions:
+          HttpTokens: required
+          HttpEndpoint: enabled
+          HttpPutResponseHopLimit: 1
+        BlockDeviceMappings:
+          - DeviceName: /dev/sda1
+            Ebs:
+              VolumeType: gp3
+              VolumeSize: 8
+              Encrypted: true
+              DeleteOnTermination: true
+        NetworkInterfaces:
+          - DeviceIndex: 0
+            AssociatePublicIpAddress: true
+            SubnetId: !Ref Subnet
+            Groups: [!Ref WebSecurityGroup]
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euxo pipefail
+            export DEBIAN_FRONTEND=noninteractive
+            # Swap helps package installation on the 512 MiB nano instance.
+            fallocate -l 1G /swapfile
+            chmod 600 /swapfile
+            mkswap /swapfile
+            swapon /swapfile
+            echo '/swapfile none swap sw 0 0' >> /etc/fstab
+            apt-get update
+            apt-get install -y caddy curl unzip unattended-upgrades
+            curl --fail --silent --show-error --location https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/awscliv2.zip
+            unzip -q /tmp/awscliv2.zip -d /tmp
+            /tmp/aws/install
+            rm -rf /tmp/aws /tmp/awscliv2.zip
+            systemctl enable --now snap.amazon-ssm-agent.amazon-ssm-agent.service
+            install -d -m 755 /srv/personal-website/releases/initial
+            printf 'Website deployment pending\n' > /srv/personal-website/releases/initial/index.html
+            ln -s releases/initial /srv/personal-website/current
+            cat > /etc/caddy/Caddyfile <<'CADDY'
+            (website) {
+              root * /srv/personal-website/current
+              encode zstd gzip
+              header X-Content-Type-Options nosniff
+              header Referrer-Policy strict-origin-when-cross-origin
+              @assets path /assets/*
+              header @assets Cache-Control "public, max-age=31536000, immutable"
+              @html path / /index.html
+              header @html Cache-Control "no-cache"
+              try_files {path} /index.html
+              file_server
+            }
+            http:// {
+              import website
+            }
+            ${DomainName} {
+              import website
+            }
+            CADDY
+            caddy validate --config /etc/caddy/Caddyfile
+            systemctl enable caddy
+            systemctl restart caddy
+            cat > /usr/local/bin/deploy-website <<'DEPLOY'
+            #!/bin/bash
+            set -euo pipefail
+            export AWS_DEFAULT_REGION='${AWS::Region}'
+            release="$1"
+            checksum="$2"
+            [[ "$release" =~ ^[0-9]+-[0-9]+$ ]] || exit 2
+            [[ "$checksum" =~ ^[a-f0-9]{64}$ ]] || exit 2
+            exec 9>/var/lock/personal-website-deploy.lock
+            flock -w 300 9
+            work=$(mktemp -d)
+            trap 'rm -rf "$work"' EXIT
+            /usr/local/bin/aws s3 cp 's3://${Artifacts}/releases/'"$release"'.tar.gz' "$work/site.tar.gz" --only-show-errors
+            echo "$checksum  $work/site.tar.gz" | sha256sum --check --status
+            target="/srv/personal-website/releases/$release"
+            # Never mutate a release already serving traffic.
+            test ! -e "$target"
+            mkdir "$target"
+            tar -xzf "$work/site.tar.gz" -C "$target" --no-same-owner --no-same-permissions
+            test -s "$target/index.html"
+            chmod -R a+rX "$target"
+            previous=$(readlink -f /srv/personal-website/current)
+            ln -s "$target" /srv/personal-website/next
+            mv -Tf /srv/personal-website/next /srv/personal-website/current
+            if ! curl --fail --silent http://127.0.0.1/ -o /dev/null; then
+              ln -s "$previous" /srv/personal-website/next
+              mv -Tf /srv/personal-website/next /srv/personal-website/current
+              exit 1
+            fi
+            # Keep five local releases including current; S3 retains 90 days.
+            find /srv/personal-website/releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' |
+              sort -rn | tail -n +6 | cut -d ' ' -f 2- |
+              while IFS= read -r old; do
+                if [ "$old" != "$target" ]; then rm -rf -- "$old"; fi
+              done
+            echo "Deployed $release"
+            DEPLOY
+            chmod 750 /usr/local/bin/deploy-website
+            touch /var/lib/personal-website-ready
+  Instance:
+    Type: AWS::EC2::Instance
+    DependsOn: [InternetRoute, RouteAssociation]
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref LaunchTemplate
+        Version: !GetAtt LaunchTemplate.LatestVersionNumber
+      Tags: [{Key: Name, Value: !Ref AWS::StackName}]
+  # Stable IPv4 for Namecheap. Do not delete/recreate without a DNS plan.
+  Address:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags: [{Key: Name, Value: !Ref AWS::StackName}]
+  AddressAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt Address.AllocationId
+      InstanceId: !Ref Instance
+  # Restrict CI to this document rather than arbitrary root shell commands.
+  DeployDocument:
+    Type: AWS::SSM::Document
+    Properties:
+      DocumentType: Command
+      UpdateMethod: NewVersion
+      Content:
+        schemaVersion: '2.2'
+        description: Install a checksummed website release atomically
+        parameters:
+          Release:
+            type: String
+            allowedPattern: '^[0-9]+-[0-9]+$'
+          Checksum:
+            type: String
+            allowedPattern: '^[a-f0-9]{64}$'
+        mainSteps:
+          - action: aws:runShellScript
+            name: Deploy
+            inputs:
+              timeoutSeconds: '600'
+              runCommand:
+                - 'set -eu'
+                - 'test -f /var/lib/personal-website-ready'
+                - '/usr/local/bin/deploy-website "{{ Release }}" "{{ Checksum }}"'
+  # Account-global resource. Reuse an existing provider instead of creating a
+  # second provider for the same URL if this template is used in another account.
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  # No long-lived keys, PR trust or arbitrary SSM documents. Keep the exact
+  # main-branch subject; adding a GitHub environment changes the OIDC subject.
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Federated: !Ref GitHubProvider}
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:ref:refs/heads/main
+      Policies:
+        - PolicyName: DeployWebsite
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub '${Artifacts.Arn}/releases/*'
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:document/${DeployDocument}
+                  - !Sub arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Instance}
+              # GetCommandInvocation does not support resource-level scoping.
+              - Effect: Allow
+                Action: ssm:GetCommandInvocation
+                Resource: '*'
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+Outputs:
+  PublicIp:
+    Description: Set the Namecheap apex A record to this address
+    Value: !Ref Address
+  InstanceId:
+    Description: EC2 target for deployment and SSM administration
+    Value: !Ref Instance
+  ArtifactBucket:
+    Description: Private release storage
+    Value: !Ref Artifacts
+  DeployDocumentName:
+    Description: Restricted SSM deployment document
+    Value: !Ref DeployDocument
+  DeployRoleArn:
+    Description: GitHub repository variable AWS_DEPLOY_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn
+  WebsiteUrl:
+    Description: Production URL after DNS cutover and ACME issuance
+    Value: !Sub https://${DomainName}

@@ -1,8 +1,7 @@
-name: Deploy static content to Pages
+# Manual rollback path during the EC2 migration; remove after cutover.
+name: Deploy to GitHub Pages (manual fallback)
 
 on:
-  push:
-    branches: ['main']
   workflow_dispatch:
 
 permissions:

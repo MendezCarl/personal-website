@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { alignElements, setFlowGap, snapDrag, type AlignAction, type Box, type Guide } from './alignment'
 import { TextBlockEditor } from './TextBlockEditor'
 import { RichTextPreview } from './RichTextPreview'
 import { addElement, insertCanvasBlock, folderPath, newCanvas, removeElement, reorderElement, updatePlacement, validateCanvas, validateFolders,
@@ -22,7 +23,7 @@ function initialFolders(): Folder[] {
 export function JournalPreview() {
   const [document, setDocument] = useState(newCanvas)
   const [selected, setSelected] = useState<string | null>(() => document.reading_order[0] ?? null)
-  const [inspector, setInspector] = useState<'page' | 'element' | 'layers' | 'folders' | 'snapshot'>('page')
+  const [inspector, setInspector] = useState<'page' | 'element' | 'layers' | 'folders' | 'snapshot' | 'align'>('page')
   const [mode, setMode] = useState<'write' | 'read'>('write')
   const [folders, setFolders] = useState(initialFolders)
   const [folderId, setFolderId] = useState<string | null>(null)
@@ -36,11 +37,57 @@ export function JournalPreview() {
   const [textErrors, setTextErrors] = useState<Record<string, string>>({})
   const [focusTarget, setFocusTarget] = useState<string | null>(null)
   const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null)
+  const [showGrid, setShowGrid] = useState(false)
+  const [snapEnabled, setSnapEnabled] = useState(true)
+  const [gridSize, setGridSize] = useState(16)
+  const [alignmentIds, setAlignmentIds] = useState<string[]>([])
+  const [alignReference, setAlignReference] = useState<'selection' | 'parent'>('selection')
+  const [flowGap, setFlowGapValue] = useState(24)
+  const [guides, setGuides] = useState<{ parent: string | null; lines: Guide[] } | null>(null)
   const paper = useRef<HTMLElement>(null)
-  const drag = useRef<{ id: string; x: number; y: number; p: Placement; scale: number; angle: number } | null>(null)
+  const drag = useRef<{ id: string; x: number; y: number; p: Placement; scale: number; angle: number; box: Box; peers: Box[] } | null>(null)
   const element = document.elements.find(e => e.id === selected)
   const placement = selected ? document.desktop.placements[selected] : null
 
+  const aligned = alignmentIds.filter(id => document.desktop.placements[id])
+  const allAbsolute = aligned.length > 0 && aligned.every(id => !document.desktop.placements[id].flow)
+  const allFlow = aligned.length > 0 && aligned.every(id => document.desktop.placements[id].flow)
+  const canAlign = aligned.length > 0 && (alignReference === 'parent' || aligned.length >= 2)
+
+  function measuredBoxes(): Record<string, Box> {
+    return Object.fromEntries(Array.from(paper.current?.querySelectorAll<HTMLElement>('[data-journal-id]') ?? []).map(node => {
+      const id = node.dataset.journalId!, p = document.desktop.placements[id]
+      return [id, { x: p.x, y: p.flow ? node.offsetTop : p.y, width: p.width,
+        height: Number.parseFloat(window.getComputedStyle(node).height) || node.offsetHeight }]
+    }))
+  }
+
+  function parentBox(id: string): Box {
+    const parent = document.desktop.placements[id].parent_id
+    const nodes = Array.from(paper.current?.querySelectorAll<HTMLElement>('[data-journal-id]') ?? [])
+    const node = parent ? nodes.find(node => node.dataset.journalId === parent) : paper.current
+    return { x: 0, y: 0, width: parent ? document.desktop.placements[parent].width : document.desktop.canvas_width,
+      height: node?.offsetHeight ?? document.desktop.min_height }
+  }
+  function applyAlignment(action: AlignAction) {
+    attempt(() => {
+      const reference = alignReference === 'parent' && !action.endsWith('-gaps') ? parentBox(aligned[0]) : undefined
+      change(alignElements(document, aligned, measuredBoxes(), action, reference))
+    })
+  }
+  function toggleAlignment(id: string) {
+    setAlignmentIds(previous => {
+      const existing = previous.filter(id => document.desktop.placements[id])
+      if (existing.includes(id)) return existing.filter(item => item !== id)
+      if (existing.length && document.desktop.placements[existing[0]].parent_id !== document.desktop.placements[id].parent_id) return [id]
+      return [...existing, id]
+    })
+  }
+  function renderGuides(parent: string | null, width: number) {
+    if (mode !== 'write' || guides?.parent !== parent) return null
+    return guides.lines.map((guide, i) => <div key={`guide-${i}`} aria-hidden="true" className={`journalAlignmentGuide journalAlignmentGuide-${guide.axis}`}
+      style={guide.axis === 'x' ? { left: `${guide.position / width * 100}%` } : { top: guide.position }} />)
+  }
   function selectElement(id: string) {
     setSelected(id)
     setInspector('element')
@@ -82,8 +129,11 @@ export function JournalPreview() {
       angle += document.desktop.placements[parent].rotation
       parent = document.desktop.placements[parent].parent_id
     }
+    const boxes = measuredBoxes()
+    const containerId = document.desktop.placements[id].parent_id
+    const peers = Object.entries(boxes).filter(([other]) => other !== id && document.desktop.placements[other].parent_id === containerId).map(([, box]) => box)
     drag.current = { id, x: event.clientX, y: event.clientY, p: { ...document.desktop.placements[id] },
-      scale: (paper.current?.clientWidth ?? 900) / document.desktop.canvas_width, angle: angle * Math.PI / 180 }
+      scale: (paper.current?.clientWidth ?? 900) / document.desktop.canvas_width, angle: angle * Math.PI / 180, box: boxes[id], peers: [...peers, parentBox(id)] }
   }
   function moveDrag(event: PointerEvent<HTMLButtonElement>) {
     const start = drag.current
@@ -91,7 +141,13 @@ export function JournalPreview() {
     const dx = event.clientX - start.x, dy = event.clientY - start.y
     const x = Math.round(start.p.x + (dx * Math.cos(start.angle) + dy * Math.sin(start.angle)) / start.scale)
     const y = Math.max(0, Math.round(start.p.y - dx * Math.sin(start.angle) + dy * Math.cos(start.angle)))
-    attempt(() => change(updatePlacement(document, start.id, { x, y })))
+    const snapped = snapEnabled && !event.altKey
+      ? snapDrag({ x, y }, start.p, start.box, start.peers, gridSize, { x: 6 / start.scale, y: 6 })
+      : { x, y, guides: [] }
+    attempt(() => {
+      change(updatePlacement(document, start.id, { x: snapped.x, y: snapped.y }))
+      setGuides({ parent: start.p.parent_id, lines: snapped.guides })
+    })
   }
   function reorder(id: string, direction: number) {
     change(reorderElement(document, id, direction))
@@ -122,14 +178,15 @@ export function JournalPreview() {
           overflow: e.clip ? 'hidden' : 'visible' } : {}),
         ...(e.type === 'shape' ? { background: e.color, borderRadius: e.shape === 'ellipse' ? '50%' : 0 } : {}),
       }
-      return <section key={`${epoch}-${id}`} className={`journalElement journalElement-${e.type} ${active ? 'journalElementSelected' : ''}`}
+      return <section key={`${epoch}-${id}`} className={`journalElement journalElement-${e.type} ${active ? 'journalElementSelected' : ''} ${inspector === 'align' && aligned.includes(id) ? 'journalElementAlignSelected' : ''}`}
+        data-journal-id={id}
         style={style} aria-label={`${e.type} ${document.reading_order.indexOf(id) + 1}`}
         onClick={event => { if (mode === 'write') { event.stopPropagation(); selectElement(id) } }}
         onFocus={event => { if (mode === 'write') { event.stopPropagation(); selectElement(id) } }}>
         {mode === 'write' && <div className="journalElementHandle">
           <button type="button" aria-label={`Move ${e.type} ${document.reading_order.indexOf(id) + 1}`}
             onPointerDown={event => startDrag(event, id)} onPointerMove={moveDrag}
-            onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}
+            onPointerUp={() => { drag.current = null; setGuides(null) }} onPointerCancel={() => { drag.current = null; setGuides(null) }}
             onKeyDown={event => {
               const delta = event.shiftKey ? 10 : 1
               const offsets: Record<string, [number, number]> = { ArrowLeft: [-delta, 0], ArrowRight: [delta, 0], ArrowUp: [0, -delta], ArrowDown: [0, delta] }
@@ -158,7 +215,7 @@ export function JournalPreview() {
           onChange={text => { setDocument(previous => ({ ...previous, elements: previous.elements.map(item => item.id === id && item.type === 'text' ? { ...item, document: text } : item) })); setNotice('Unsnapshotted changes in this tab.') }}
           onError={message => setTextErrors(previous => ({ ...previous, [id]: message }))} />
           : <div className="journalText"><RichTextPreview document={e.document} /></div>)}
-        {e.type === 'frame' && renderChildren(id, p.width)}
+        {e.type === 'frame' && <>{renderChildren(id, p.width)}{renderGuides(id, p.width)}</>}
       </section>
     })
   }
@@ -182,6 +239,9 @@ export function JournalPreview() {
       {(['text', 'frame', 'shape'] as const).map(type => <button key={type} onClick={() => addBlock(type)}>Add {type}</button>)}
       <span className="journalToolSeparator" />
       <button disabled={!element} aria-pressed={inspector === 'element'} aria-controls="journal-inspector" onClick={() => setInspector('element')}>Selection</button>
+      <button aria-pressed={inspector === 'align'} aria-controls="journal-inspector" onClick={() => { setInspector('align'); if (!aligned.length && selected) setAlignmentIds([selected]) }}>Align</button>
+      <button aria-pressed={showGrid} onClick={() => setShowGrid(value => !value)}>Grid</button>
+      <button aria-pressed={snapEnabled} onClick={() => { setSnapEnabled(value => !value); setGuides(null) }}>Snap</button>
       <button aria-pressed={inspector === 'layers'} aria-controls="journal-inspector" onClick={() => setInspector('layers')}>Layers</button>
       <button aria-pressed={inspector === 'folders'} aria-controls="journal-inspector" onClick={() => setInspector('folders')}>Folders</button>
       <button aria-pressed={inspector === 'snapshot'} aria-controls="journal-inspector" onClick={() => setInspector('snapshot')}>Snapshot</button>
@@ -192,10 +252,17 @@ export function JournalPreview() {
     {(error || Object.values(textErrors).some(Boolean)) && <p role="alert" className="journalError">{error || Object.values(textErrors).find(Boolean)}</p>}
     <div className={`journalStudioGrid ${mode === 'read' ? 'journalStudioGridRead' : ''}`}>
       <section className="journalWorkspace" aria-label="Journal workspace">
-        <div className="journalPaperWrap"><article ref={paper} className={`journalPaper journalCanvas journalFont-${document.font} ${mode === 'read' ? 'journalCanvasRead' : ''}`}
+        <div className="journalPaperWrap"><article ref={paper} className={`journalPaper journalCanvas journalFont-${document.font} ${mode === 'read' ? 'journalCanvasRead' : ''} ${showGrid && mode === 'write' ? 'journalCanvasGrid' : ''}`}
           style={{ background: document.background.color === '#ffffff' ? 'var(--bg)' : document.background.color, minHeight: document.desktop.min_height,
             '--journal-accent': document.accent_color === '#4a4a4a' ? 'var(--text-primary)' : document.accent_color } as CSSProperties}>
           {renderChildren(null, document.desktop.canvas_width)}
+          {showGrid && mode === 'write' && <svg className="journalGridOverlay" aria-hidden="true" focusable="false">
+            <defs><pattern id="journal-canvas-grid" patternUnits="userSpaceOnUse" width={`${gridSize / document.desktop.canvas_width * 100}%`} height={gridSize}>
+              <path d={`M 0 ${gridSize} V 0 H 1000`} fill="none" stroke="rgba(120, 120, 120, .3)" strokeWidth="1" />
+            </pattern></defs>
+            <rect width="100%" height="100%" fill="url(#journal-canvas-grid)" />
+          </svg>}
+          {renderGuides(null, document.desktop.canvas_width)}
         </article></div>
       </section>
       <aside id="journal-inspector" className="journalDesign" aria-label="Tool details" hidden={mode !== 'write'}>
@@ -218,6 +285,34 @@ export function JournalPreview() {
           <details className="journalInspectorMore"><summary>Layer actions</summary><button onClick={() => patchPlacement({ layer: Math.min(1000, placement.layer + 1) })}>Bring forward</button><button onClick={() => patchPlacement({ layer: Math.max(-1000, placement.layer - 1) })}>Send backward</button></details>
           <button onClick={() => { const next = removeElement(document, element.id); change(next); setSelected(null); setInspector('page'); setTextErrors(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => next.elements.some(e => e.id === id)))) }}>Delete {element.type}{element.type === 'frame' ? ' and contents' : ''}</button>
         </> : <><h2 className="sectionTitle">element details</h2><p>Select a block or add an element from the toolbar.</p></>)}
+        {inspector === 'align' && <>
+          <h2 className="sectionTitle">grid & alignment</h2>
+          <label>Grid spacing<select value={gridSize} onChange={event => setGridSize(Number(event.target.value))}>
+            {[8, 16, 24, 32].map(size => <option key={size} value={size}>{size} units</option>)}
+          </select></label>
+          <p>Snap uses the grid and nearby component edges or centers. Hold Alt while dragging to move freely.</p>
+          <h3>components</h3>
+          <p>Choose components in the same page or frame. Choosing a different frame starts a new group.</p>
+          <div className="journalAlignmentSelection">{document.reading_order.map((id, i) => <label key={id}>
+            <input type="checkbox" checked={aligned.includes(id)} onChange={() => toggleAlignment(id)} />
+            {document.elements.find(e => e.id === id)!.type} {i + 1}
+          </label>)}</div>
+          <button onClick={() => setAlignmentIds([])}>Clear selection</button>
+          <label>Align to<select value={alignReference} onChange={event => setAlignReference(event.target.value as 'selection' | 'parent')}>
+            <option value="selection">Selected components</option><option value="parent">Containing page / frame</option>
+          </select></label>
+          <div className="journalAlignButtons" role="group" aria-label="Alignment actions">
+            {(['left', 'center', 'right', 'top', 'middle', 'bottom'] as const).map(action => <button key={action}
+              disabled={!canAlign || (['top', 'middle', 'bottom'].includes(action) && !allAbsolute)} onClick={() => applyAlignment(action)}>{action}</button>)}
+          </div>
+          <div className="journalAlignButtons">
+            <button disabled={aligned.length < 3} onClick={() => applyAlignment('horizontal-gaps')}>Equal horizontal gaps</button>
+            <button disabled={aligned.length < 3 || !allAbsolute} onClick={() => applyAlignment('vertical-gaps')}>Equal vertical gaps</button>
+          </div>
+          <label>Flow gap<input type="number" min="0" max="100000" value={flowGap} onChange={event => setFlowGapValue(Number(event.target.value))} /></label>
+          <button disabled={!allFlow} onClick={() => attempt(() => change(setFlowGap(document, aligned, flowGap)))}>Apply flow gap</button>
+          <p>Text and flowing frames keep their reading flow. Use flow gaps for their vertical spacing. Alignment uses layout boxes before rotation.</p>
+        </>}
         {inspector === 'layers' && <>
         <h2 className="sectionTitle">layers & reading order</h2><p>Arrow buttons change reading order. Visual layers are independent.</p>
         <ol className="journalLayers">{document.reading_order.map((id, i) => <li key={id}><button aria-pressed={selected === id} onClick={() => setSelected(id)}>{document.elements.find(e => e.id === id)!.type} {i + 1}</button><button aria-label={`Earlier ${i + 1}`} disabled={!canReorder(id, -1)} onClick={() => reorder(id, -1)}>↑</button><button aria-label={`Later ${i + 1}`} disabled={!canReorder(id, 1)} onClick={() => reorder(id, 1)}>↓</button></li>)}</ol>

@@ -26,7 +26,7 @@ The editor retains the existing site shell, typography, rectangular controls,
 dotted links, theme tokens, header and footer. New text blocks start with exactly
 “Type here”. Select a block to show the in-house Tiptap toolbar above the canvas.
 The expanded toolbar contains Page, insertion, Selection, Layers, Folders and
-Snapshot actions. The right-hand details panel shows only the active tool or
+Snapshot actions, plus Align, Grid and Snap controls. The right-hand details panel shows only the active tool or
 selected element, with paired geometry fields and expandable layer actions.
 Text formatting stays above the canvas, and read preview hides the tools/details.
 
@@ -49,6 +49,20 @@ editor service or hosted CMS is involved.
 - Frames have their own background and relative child coordinates. Moving or
   rotating a frame moves its contents. Resizing changes its boundaries without
   scaling child dimensions. Flow frames expand vertically for their text.
+- Grid toggles a visual overlay in the editor only; grid spacing (8/16/24/32)
+  lives in the Align tool. Snap uses that grid plus nearby sibling/parent edges
+  and centers, displaying guides while dragging. Hold Alt to bypass it; arrow
+  keys retain precise one-unit movement. Flow items snap their gap to the grid
+  without treating that gap as an absolute y coordinate.
+- The Align tool lets you choose multiple components inside the same parent.
+  Align their left/center/right to the selection bounds or containing page/frame;
+  top/middle/bottom alignment is for absolute elements. Three or more absolute
+  components can have equal vertical gaps; horizontal distribution supports flow
+  too. Distribution keeps outer bounds and rejects overlapping geometry that
+  cannot yield nonnegative gaps. Apply flow gap gives selected flowing sections
+  consistent vertical spacing without fixing text heights or overlapping them.
+  Alignment uses document widths and rendered heights, in the parent's unrotated
+  coordinate system; rotated visuals can extend outside their layout boxes.
 - Shapes are absolute decorations by default and can overlap. Non-text elements
   can opt into or out of flow. Overflow is allowed by default; frame clipping
   hides content outside the frame's resolved boundaries. Rotated decorations and
@@ -64,8 +78,7 @@ editor service or hosted CMS is involved.
 
 The page scales horizontal canvas units to the workspace width. Vertical values
 are CSS pixels so text retains the site's readable size. Parent rotations are
-included in pointer movement. There are no resize handles, snapping/alignment
-commands, layout undo/redo, photo/sticker placement, or asset uploads yet.
+included in pointer movement. There are no resize handles, layout undo/redo, photo/sticker placement, or asset uploads yet.
 
 ## Entry organization and snapshots
 

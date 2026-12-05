@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -86,7 +86,8 @@ def apply_folders(connection, payload):
                 connection.execute(folders.insert().values(**item))
                 known.add(key)
                 del pending[key]
-    # Detach changed existing nodes first to avoid transient cycles on valid moves.
+    # Temporary names avoid sibling collisions while detaching changed nodes.
+    # Intermediate locations are never visible outside this save transaction.
     changed = [
         item
         for key, item in desired.items()
@@ -94,7 +95,9 @@ def apply_folders(connection, payload):
     ]
     for item in changed:
         connection.execute(
-            folders.update().where(folders.c.id == item["id"]).values(parent_id=None)
+            folders.update()
+            .where(folders.c.id == item["id"])
+            .values(parent_id=None, name=f"moving-{uuid4()}")
         )
     for item in changed:
         connection.execute(

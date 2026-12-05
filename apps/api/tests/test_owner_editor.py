@@ -440,3 +440,28 @@ def test_saving_preserves_existing_category_metadata(configured):
             )
             == category
         )
+
+
+def test_folder_move_does_not_collide_with_an_unrelated_root_name(configured):
+    _, client, _ = configured
+    headers = sign_in(client)
+    payload = draft_payload(client)
+    root = {"id": str(uuid4()), "name": "Travel", "parent_id": None}
+    parent = {"id": str(uuid4()), "name": "First", "parent_id": None}
+    destination = {"id": str(uuid4()), "name": "Second", "parent_id": None}
+    child = {"id": str(uuid4()), "name": "Travel", "parent_id": parent["id"]}
+    payload.update(folders=[root, parent, destination, child], folder_id=child["id"])
+    first = client.post("/api/editor/entries", headers=headers, json=payload).json()
+    payload.update(
+        expected_version=1,
+        folders_etag=first["folders_etag"],
+        folders=[root, parent, destination, child | {"parent_id": destination["id"]}],
+    )
+    saved = client.put(
+        f"/api/editor/entries/{first['id']}", headers=headers, json=payload
+    )
+    assert saved.status_code == 200, saved.text
+    assert (
+        next(f for f in saved.json()["folders"] if f["id"] == child["id"])["parent_id"]
+        == destination["id"]
+    )

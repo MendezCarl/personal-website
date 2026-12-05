@@ -229,9 +229,8 @@ export function JournalPreview() {
       <label>Title<input value={title} maxLength={200} onChange={e => { setTitle(e.target.value); setNotice('Unsnapshotted changes in this tab.') }} /></label>
       <div className="journalLocationSummary">
         <button type="button" className="journalLocationTrigger" aria-haspopup="dialog" aria-expanded={locationOpen}
-          aria-describedby="journal-current-location" aria-controls={locationOpen ? 'journal-location-picker' : undefined}
+          aria-controls={locationOpen ? 'journal-location-picker' : undefined}
           onClick={() => setLocationOpen(true)}>Location</button>
-        <span id="journal-current-location">{['Notes', ...folderPath(folders, folderId).map(folder => folder.name)].join(' / ')}</span>
       </div>
     </div>
 

@@ -7,6 +7,7 @@ still static; the API currently provides only a local health endpoint.
 
 - [Architecture](docs/ARCHITECTURE.md): workspace structure and feature boundaries.
 - [Dependency security](docs/DEPENDENCIES.md): pnpm/uv policies, audits, and updates.
+- [Journal storage](docs/JOURNAL_STORAGE.md): local SQLite foundation and editor data model.
 - [Entries guide](docs/ENTRIES.md): add and organize Markdown entries.
 - [AWS deployment](docs/DEPLOY.md): EC2, HTTPS, CI, and recovery.
 - [Docker guide](docs/DOCKER.md): local containers and production release bundles.
@@ -35,7 +36,10 @@ uv run --locked --no-build uvicorn app.main:app --reload --host 127.0.0.1 --port
 ```
 
 API health: `http://localhost:8000/api/health`; local API docs:
-`http://localhost:8000/docs`. The frontend does not call the API yet.
+`http://localhost:8000/docs`. The frontend does not call the API yet. The optional
+journal storage layer has
+explicit migrations and local backup/restore commands; see the journal storage
+guide. It is not connected to HTTP endpoints or deployed in production.
 
 ## Checks
 

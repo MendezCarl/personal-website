@@ -32,3 +32,8 @@ __pycache__/
 *.njsproj
 *.sln
 *.sw?
+
+# Mutable journal storage and snapshots are never source files
+.journal-data/
+*.sqlite3
+*.sqlite3-*

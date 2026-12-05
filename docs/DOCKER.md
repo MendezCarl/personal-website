@@ -48,6 +48,10 @@ The Compose profile exposes it only on localhost; the frontend doesn't call it
 yet. Production SSM bundles deploy **only the website**, regardless of the profile
 used on a developer's machine. Public backend routing/authentication are later work.
 
+For persistent **local** journal storage, use the explicit migration commands
+and optional `compose.storage.yaml` override in [Journal storage](JOURNAL_STORAGE.md).
+The normal API profile and production bundle do not enable database storage.
+
 ## Tests
 
 After building the local image:

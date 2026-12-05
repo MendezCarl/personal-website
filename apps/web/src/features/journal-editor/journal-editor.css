@@ -130,7 +130,7 @@
 .journalAlignButtons[role=group] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .journalAlignButtons button { min-width: 0; text-transform: capitalize; }
 .journalEntryFields { align-items: end; margin-bottom: 1rem; }
-.journalLocationSummary { display: flex; align-items: center; min-height: 44px; }
+.journalLocationSummary { display: flex; align-items: center; min-height: 44px; margin-left: auto; }
 .journalStudio .journalLocationTrigger { border: 0; padding: .4rem 0; background: transparent; text-decoration: underline dotted; text-underline-offset: 4px; }
 .journalLocationDialog { width: min(480px, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); overflow-y: auto; padding: 1.25rem; border: 1px solid var(--hr); color: var(--text-primary); background: var(--bg); font: inherit; }
 .journalLocationDialog::backdrop { background: #0006; }

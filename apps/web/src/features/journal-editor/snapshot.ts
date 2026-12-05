@@ -10,13 +10,7 @@ export type Design = {
 
 export const initialText: RichNode = {
   type: 'doc',
-  content: [
-    { type: 'heading', level: 1, content: [{ type: 'text', text: 'A page worth keeping.' }] },
-    { type: 'paragraph', content: [
-      { type: 'text', text: 'Little moments, big ideas, and everything in between. ' },
-      { type: 'text', text: 'Start your story here.', marks: [{ type: 'italic' }] },
-    ] },
-  ],
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Type here' }] }],
 }
 
 export function journalSnapshot(document: RichNode, design: Design) {

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:0.11.21 AS uv
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never \
@@ -9,7 +9,7 @@ COPY apps/api/pyproject.toml apps/api/uv.lock ./
 # Reject source distribution builds and exclude test/lint/audit tooling.
 RUN uv sync --locked --no-dev --no-build --no-install-project
 
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \

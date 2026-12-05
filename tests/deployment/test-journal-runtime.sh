@@ -21,6 +21,8 @@ docker run --rm -i --network none --read-only --memory 96m --memory-swap 128m \
   "$image" python - <<'PY'
 import io
 import resource
+import subprocess
+import sys
 from app import operations
 class SSM:
     def get_parameter(self, **kwargs):
@@ -36,6 +38,7 @@ s3 = S3()
 operations.aws_client = lambda service: SSM() if service == 'ssm' else s3
 operations.prepare()
 operations.check()
+subprocess.run([sys.executable, "-m", "app.backup_health"], check=True)
 print('Operations peak RSS (KiB):', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
 PY
 

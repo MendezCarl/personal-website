@@ -10,7 +10,7 @@ x-journal: &journal
   pids_limit: 64
   mem_limit: 96m
   memswap_limit: 128m
-  tmpfs: [/tmp:size=16m,mode=1777]
+  tmpfs: ['/tmp:size=16m,mode=1777']
   environment: &journal-env
     AWS_DEFAULT_REGION: us-east-2
     AWS_REGION: us-east-2
@@ -63,7 +63,7 @@ services:
     volumes:
       - /var/lib/personal-website/journal:/var/lib/personal-website
     healthcheck:
-      test: [CMD, python, -m, app.operations, check]
+      test: [CMD, python, -m, app.backup_health]
       interval: 60s
       timeout: 10s
       retries: 2

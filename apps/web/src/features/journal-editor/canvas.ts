@@ -149,3 +149,23 @@ export function validateFolders(folders: Folder[]) {
     siblings.add(key)
   }
 }
+
+export function insertCanvasBlock(document: CanvasDocument, type: CanvasElement['type'], sourceId: string, sourceText: RichNode): CanvasDocument {
+  const source = document.elements.find(e => e.id === sourceId)
+  if (source?.type !== 'text') throw new Error('Insert commands require a text block.')
+  const parent = document.desktop.placements[sourceId].parent_id
+  const replaceEmpty = sourceText.content?.length === 1
+    && sourceText.content[0].type === 'paragraph' && !sourceText.content[0].content?.length
+  let prepared: CanvasDocument = { ...document, elements: document.elements.map(e => e.id === sourceId && e.type === 'text' ? { ...e, document: sourceText } : e) }
+  if (replaceEmpty) prepared = removeElement(prepared, sourceId)
+  const next = addElement(prepared, type, parent)
+  const id = next.elements.at(-1)!.id
+  // Slash insertion creates a section in flow; decorations can opt out afterward.
+  next.desktop.placements[id].flow = true
+  next.reading_order = next.reading_order.filter(item => item !== id)
+  const index = replaceEmpty ? document.reading_order.indexOf(sourceId) : next.reading_order.indexOf(sourceId) + 1
+  next.reading_order.splice(index, 0, id)
+  next.reading_order = treeOrder(next)
+  validateCanvas(next)
+  return next
+}

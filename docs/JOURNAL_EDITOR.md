@@ -25,9 +25,22 @@ Desktop is the current scope. Mobile arrangements and controls are deferred.
 The editor retains the existing site shell, typography, rectangular controls,
 dotted links, theme tokens, header and footer. New text blocks start with exactly
 “Type here”. Select a block to show the in-house Tiptap toolbar above the canvas.
+The expanded toolbar contains Page, insertion, Selection, Layers, Folders and
+Snapshot actions. The right-hand details panel shows only the active tool or
+selected element, with paired geometry fields and expandable layer actions.
+Text formatting stays above the canvas, and read preview hides the tools/details.
+
 Tiptap's MIT open-source editor handles rich text inside each block; no paid
 editor service or hosted CMS is involved.
 
+- Type `/` at the start of a paragraph or after whitespace to open the block menu.
+  `/text`, `/frame` or `/add frame`, and `/shape` filter the available insertions.
+  Use Up/Down and Enter, or click an option; Escape leaves the text untouched.
+  Commands are ignored inside code blocks, inline code and links. Insertions stay
+  in the source block's parent and reading order. A command-only block is replaced;
+  surrounding writing is retained. Slash-inserted shapes start in flow so they
+  do not cover text. Failed insertions keep the original text. `/text` focuses
+  the new block with “Type here” selected for replacement.
 - Add text blocks, frames and decorative rectangles/ellipses. When a frame is
   selected, new elements are added inside it; otherwise they share the selected
   element's parent. Select page to add at the root.
@@ -59,10 +72,10 @@ commands, layout undo/redo, photo/sticker placement, or asset uploads yet.
 Title and Location controls sit above the canvas. The folder tree starts from
 existing Markdown directory names as a local demonstration; it does not import
 entries or persist folders. Create nested folders beneath the selected Location,
-or move that folder with the parent selector. Cycles, missing parents, duplicate
+or move that folder with the parent selector in the Folders tool. Cycles, missing parents, duplicate
 sibling names and ancestry deeper than 16 folders are rejected.
 
-The generated entry slug is independent of title and location. Store snapshot
+The generated entry slug is independent of title and location. The Snapshot tool
 serializes title, slug, local folders, location, design, rich text and canvas
 placements together; Reopen snapshot restores them. This is an in-tab memory
 check, not Save draft or Publish. Real entry/folder IDs will come from SQLite

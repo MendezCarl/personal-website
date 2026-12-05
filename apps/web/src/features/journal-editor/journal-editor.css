@@ -88,7 +88,34 @@
 .journalLayers { list-style: none; padding: 0; }
 .journalLayers li { display: flex; gap: .2rem; margin-bottom: .25rem; }
 .journalLayers li button:first-child { flex: 1; }
-.journalToolbarHost { min-height: 120px; }
 .journalActiveToolbar .journalToolbar { margin-bottom: .5rem; }
 .journalFolderTree { list-style: none; padding-left: .75rem; margin: .25rem 0; }
 .journalFolderTree button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.journalSlashHint { color: var(--text-secondary); font-size: .8rem; margin: .5rem 0; }
+.journalSlashMenu { position: fixed; z-index: 10000; width: 290px; max-height: min(320px, 80vh); overflow-y: auto; border: 1px solid var(--hr); background: var(--bg); color: var(--text-primary); box-shadow: 0 4px 16px #0002; padding: .25rem; font: inherit; }
+.journalSlashMenuTitle { display: flex; justify-content: space-between; padding: .5rem; font-size: .8rem; }
+.journalSlashMenuTitle small { color: var(--text-secondary); }
+.journalSlashMenu button { width: 100%; text-align: left; padding: .65rem .5rem; border: 0; background: var(--bg); color: var(--text-primary); font: inherit; cursor: pointer; }
+.journalSlashMenu button[aria-selected=true] { background: var(--selection); }
+.journalSlashMenu button>span { display: flex; justify-content: space-between; gap: .5rem; }
+.journalSlashMenu code { color: var(--text-secondary); font-size: .75rem; }
+.journalSlashMenu button small { display: block; color: var(--text-secondary); font-size: .75rem; margin-top: .25rem; }
+.journalSlashMenu p { padding: .5rem; font-size: .8rem; }
+.journalFeatureToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; padding: .5rem 0; border-top: 1px solid var(--hr); border-bottom: 1px solid var(--hr); }
+.journalToolSeparator { align-self: stretch; border-left: 1px solid var(--hr); margin: .25rem; }
+.journalToolbarHost { min-height: 0; }
+.journalToolbarHost:not(:empty) { margin-top: .5rem; }
+.journalStudioGrid { grid-template-columns: minmax(0, 1fr) 220px; gap: 1.5rem; }
+.journalStudioGridRead { grid-template-columns: minmax(0, 1fr); }
+.journalDesign { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+.journalDesign .sectionTitle { margin-top: 0; }
+.journalGeometry { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
+.journalGeometry input { min-width: 0; }
+.journalDesign label { margin-top: .75rem; }
+.journalInspectorMore { margin: 1rem 0; font-size: .85rem; }
+.journalInspectorMore summary { cursor: pointer; color: var(--text-secondary); }
+.journalInspectorMore button { margin-top: .5rem; }
+@media (max-width: 900px) {
+  .journalStudioGrid { grid-template-columns: minmax(0, 1fr) 190px; gap: 1rem; }
+  .journalStudioGridRead { grid-template-columns: minmax(0, 1fr); }
+}

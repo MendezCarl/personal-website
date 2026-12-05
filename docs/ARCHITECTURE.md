@@ -65,6 +65,11 @@ apps/api/
   Dockerfile
 ```
 
+The local journal storage foundation is documented in [Journal storage](JOURNAL_STORAGE.md).
+It stores versioned rich-text/layout JSON in SQLite and references future private
+S3 assets. It does not yet add API routes, authentication, uploads, import, or an
+editor. Existing public content remains static.
+
 Add routers for actual resources as they are implemented. Introduce service and
 storage modules when there is real behavior to separate; do not create empty
 abstraction layers. Admin authentication must precede any editable-content API.

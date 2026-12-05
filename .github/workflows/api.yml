@@ -42,6 +42,8 @@ jobs:
           docker compose --project-name api-ci --profile api build api
           docker compose --project-name api-ci --profile api up --detach --no-build --pull never --wait api
           curl --fail --silent http://127.0.0.1:8000/api/health | python3 -c 'import json, sys; assert json.load(sys.stdin) == {"status": "ok"}'
+      - name: Test persistent journal storage and recovery
+        run: bash tests/deployment/test-api-storage.sh
       - name: Clean up API test container
         if: always()
         run: docker compose --project-name api-ci --profile api down

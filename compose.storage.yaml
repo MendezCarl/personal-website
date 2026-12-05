@@ -1,0 +1,10 @@
+# Optional LOCAL storage only. Not included in production release bundles.
+services:
+  api:
+    environment:
+      JOURNAL_DATABASE_PATH: /var/lib/personal-website/journal.sqlite3
+    volumes:
+      - journal_data:/var/lib/personal-website
+
+volumes:
+  journal_data:

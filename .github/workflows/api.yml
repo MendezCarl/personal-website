@@ -22,7 +22,7 @@ jobs:
           cache-dependency-glob: apps/api/uv.lock
       # Install Python independently: pinned uv releases have a fixed catalog of
       # downloadable interpreters and may not know newer Python patch releases.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version-file: apps/api/.python-version
       - name: Install locked dependencies (wheels only)

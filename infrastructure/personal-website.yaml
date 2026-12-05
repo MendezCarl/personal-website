@@ -20,6 +20,11 @@ Parameters:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     # Create this Standard String from the running instance ImageId before update.
     Default: /personal-website/production/pinned-ubuntu-ami
+  WebsiteInstanceType:
+    Type: String
+    Default: t4g.nano
+    AllowedValues: [t4g.nano, t4g.micro]
+    Description: Existing instance capacity; increasing this requires stop/start and cost approval
   JournalEnabled:
     Type: String
     Default: 'false'
@@ -316,6 +321,9 @@ Resources:
     Type: AWS::EC2::Instance
     DependsOn: [InternetRoute, RouteAssociation]
     Properties:
+      # Override capacity directly; changing the launch-template version can
+      # replace an instance rather than resize it in place.
+      InstanceType: !Ref WebsiteInstanceType
       LaunchTemplate:
         LaunchTemplateId: !Ref LaunchTemplate
         Version: !GetAtt LaunchTemplate.LatestVersionNumber

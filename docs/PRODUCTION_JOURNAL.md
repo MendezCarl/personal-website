@@ -121,6 +121,18 @@ AMI requires separate instance-migration approval. Reject any change set that
 touches the instance, launch template, disk, IP, or networking. Earlier change
 sets that attempted version-reference pinning must not be executed.
 
+`WebsiteInstanceType` controls the existing instance directly, independently of
+its launch-template version. The nano's live deployment failed the 192 MiB
+available-memory admission check. The recommended next capacity is t4g.micro
+(1 GiB RAM), subject to explicit cost/downtime approval. Changing this property
+requires a stop/start. Reject `Replacement: True`; when CloudFormation reports
+`Conditional`, inspect every dependency and enforce a stack policy denying
+`Update:Replace` and `Update:Delete` for the instance and Elastic IP. Resolve the
+dependent deployment-role/IP references against the unchanged instance ID and
+verify they introduce no permission or allocation change. Retain and verify the
+existing instance ID, EBS volume and Elastic IP. Do not lower the
+admission threshold merely to force deployment.
+
 The API and operations workers each have a 96 MiB memory limit and 128 MiB total
 memory/swap limit; the proxy has a 48 MiB memory limit. Deployment requires at
 least 192 MiB available memory after stopping old workers and 768 MiB disk after

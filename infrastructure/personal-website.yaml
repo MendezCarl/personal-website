@@ -18,12 +18,8 @@ Parameters:
     AllowedPattern: '[a-z0-9][a-z0-9.-]+[a-z0-9]'
   UbuntuAmi:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
-  InstanceLaunchTemplateVersion:
-    Type: String
-    Default: '1'
-    AllowedPattern: '[0-9]+'
-    Description: Pin the running instance; change only during an explicitly approved instance migration
+    # Create this Standard String from the running instance ImageId before update.
+    Default: /personal-website/production/pinned-ubuntu-ami
   JournalEnabled:
     Type: String
     Default: 'false'
@@ -322,7 +318,7 @@ Resources:
     Properties:
       LaunchTemplate:
         LaunchTemplateId: !Ref LaunchTemplate
-        Version: !Ref InstanceLaunchTemplateVersion
+        Version: !GetAtt LaunchTemplate.LatestVersionNumber
       Tags: [{Key: Name, Value: !Ref AWS::StackName}]
   # Stable IPv4 for Namecheap. Do not delete/recreate without a DNS plan.
   Address:

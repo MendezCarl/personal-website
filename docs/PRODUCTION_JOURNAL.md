@@ -112,11 +112,14 @@ Proxy error logs strip request objects, and API access logs are disabled, to kee
 OAuth codes, state and cookies out of logs.
 
 No instance, disk, Elastic IP or network replacement is part of this change.
-`InstanceLaunchTemplateVersion` pins the running instance to version 1. AWS's
-latest Ubuntu AMI parameter can advance a launch-template version without
-changing the instance; changing the instance version requires separate explicit
-approval. Reject any change set that touches the protected instance/IP/network
-resources. The first unpinned change set must not be executed.
+The `UbuntuAmi` parameter points to a Standard String at
+`/personal-website/production/pinned-ubuntu-ami`, containing the running
+instance's existing ImageId. Keep the original launch-template/instance
+references unchanged so neither resource is updated. Do not resolve the public
+latest-Ubuntu parameter during routine application updates. Changing the pinned
+AMI requires separate instance-migration approval. Reject any change set that
+touches the instance, launch template, disk, IP, or networking. Earlier change
+sets that attempted version-reference pinning must not be executed.
 
 The API and operations workers each have a 96 MiB memory limit and 128 MiB total
 memory/swap limit; the proxy has a 48 MiB memory limit. Deployment requires at

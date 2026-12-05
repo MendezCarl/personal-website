@@ -37,7 +37,7 @@ jobs:
         env:
           WEBSITE_IMAGE: personal-website:${{ env.RELEASE_ID }}
         run: bash tests/deployment/test-docker.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: website-container
           path: ${{ runner.temp }}/release.tar.gz

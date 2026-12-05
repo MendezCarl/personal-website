@@ -1,0 +1,20 @@
+# Allowlist: never send Git history, credentials, docs, local builds or node_modules
+# to the Docker builder. Only the files needed for the frontend are included.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!index.html
+!tsconfig*.json
+!vite.config.ts
+!src/
+!src/**
+!public/
+!public/**
+!docker/
+!docker/Caddyfile
+# Defense in depth for sensitive files accidentally placed inside source folders.
+**/.env*
+**/*.pem
+**/*.key
+**/.DS_Store

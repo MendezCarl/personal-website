@@ -5,7 +5,7 @@ Metadata:
     AWSAgentToolkit: aws-cloudformation@3
   com.aws.cloudformation.Context:
     ref:
-      - at: DEPLOY.md
+      - at: docs/DEPLOY.md
         has: deployment, DNS cutover, recovery and cost tradeoffs
 Parameters:
   GitHubRepository:
@@ -261,7 +261,9 @@ Resources:
     Properties:
       AllocationId: !GetAtt Address.AllocationId
       InstanceId: !Ref Instance
-  # Restrict CI to this document rather than arbitrary root shell commands.
+  # CI can install only checksum-verified bundles using this document. Bundles
+  # contain a root-run deployment script, so main-branch authors are trusted host
+  # operators. No new IAM permissions or instance replacement are needed.
   DeployDocument:
     Type: AWS::SSM::Document
     Properties:
@@ -269,7 +271,7 @@ Resources:
       UpdateMethod: NewVersion
       Content:
         schemaVersion: '2.2'
-        description: Install a checksummed website release atomically
+        description: Load and health-check a checksummed Docker release
         parameters:
           Release:
             type: String
@@ -281,11 +283,17 @@ Resources:
           - action: aws:runShellScript
             name: Deploy
             inputs:
-              timeoutSeconds: '600'
+              timeoutSeconds: '1800'
               runCommand:
                 - 'set -eu'
                 - 'test -f /var/lib/personal-website-ready'
-                - '/usr/local/bin/deploy-website "{{ Release }}" "{{ Checksum }}"'
+                - !Sub "export AWS_DEFAULT_REGION='${AWS::Region}'"
+                - 'work=$(mktemp -d)'
+                - 'trap ''rm -rf "$work"'' EXIT'
+                - !Sub 'aws s3 cp "s3://${Artifacts}/releases/{{ Release }}.tar.gz" "$work/release.tar.gz" --only-show-errors'
+                - 'echo "{{ Checksum }}  $work/release.tar.gz" | sha256sum --check --status'
+                - 'tar -xzf "$work/release.tar.gz" -C "$work" --no-same-owner --no-same-permissions'
+                - !Sub 'DOMAIN_NAME="${DomainName}" bash "$work/deploy-container.sh" "$work" "{{ Release }}"'
   # Account-global resource. Reuse an existing provider instead of creating a
   # second provider for the same URL if this template is used in another account.
   GitHubProvider:

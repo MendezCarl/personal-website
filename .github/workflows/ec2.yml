@@ -2,8 +2,7 @@ name: Validate and deploy Docker to EC2
 
 on:
   pull_request:
-    # Include the base of this stacked PR until the Docker migration is merged.
-    branches: [main, feat/docker-deployment]
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:

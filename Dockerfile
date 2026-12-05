@@ -3,14 +3,17 @@
 # the ARM64 runtime image for EC2 from an x86 GitHub runner.
 FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
+# Pin pnpm independently of Corepack availability in the base image.
+RUN npm install --global pnpm@11.6.0 --ignore-scripts
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json apps/web/package.json
+RUN pnpm install --frozen-lockfile
+COPY apps/web apps/web
+RUN pnpm build
 
 FROM caddy:2-alpine AS runtime
 COPY docker/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /app/dist /srv
+COPY --from=build /app/apps/web/dist /srv
 ENV HOME=/tmp \
     XDG_DATA_HOME=/tmp/caddy/data \
     XDG_CONFIG_HOME=/tmp/caddy/config

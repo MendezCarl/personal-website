@@ -1,7 +1,8 @@
 # Docker deployment
 
-This phase containerizes the existing static React/Vite site only. It does not add
-a backend, database, authentication, uploads, or persistent user content.
+Production deployment still serves the static React/Vite site only. A local-only
+FastAPI scaffold is available through the optional `api` Compose profile. It does
+not add a database, authentication, uploads, or persistent user content.
 
 ## Local use
 
@@ -22,7 +23,7 @@ docker compose down
 ```
 
 The image is built in two stages: Node.js builds Vite assets, then Caddy serves
-only the resulting `dist/`. Node, source files, and dependencies aren't in the
+only the resulting `apps/web/dist/`. Node, source files, and dependencies aren't in the
 runtime stage. `.dockerignore` allowlists build inputs and excludes Git history,
 local dependencies, docs, and common secret files. It is still your responsibility
 not to embed secrets in source, public assets, or Vite frontend variables.
@@ -33,14 +34,28 @@ Only `/tmp` is writable. Docker health checks use `/healthz`; `unless-stopped`
 restarts the container after host/Docker restarts (but health checks alone do not
 automatically restart a process that remains running but unhealthy).
 
+## Optional local API
+
+```bash
+docker compose --profile api up --build --detach --wait
+curl --fail http://localhost:8000/api/health
+docker compose --profile api down
+```
+
+The API uses uv 0.11.21 with locked, wheels-only dependencies and Python 3.13.
+Its final image runs as a non-root user, without uv or development dependencies.
+The Compose profile exposes it only on localhost; the frontend doesn't call it
+yet. Production SSM bundles deploy **only the website**, regardless of the profile
+used on a developer's machine. Public backend routing/authentication are later work.
+
 ## Tests
 
 After building the local image:
 
 ```bash
 docker compose build
-bash scripts/test-docker.sh
-bash scripts/test-deploy-container.sh
+bash tests/deployment/test-docker.sh
+bash tests/deployment/test-deploy-container.sh
 ```
 
 The test uses a separate Compose project on localhost port 18080, checks the health
@@ -60,8 +75,8 @@ EC2 uses ARM64. The package script builds the runtime image specifically for
 
 ```bash
 export RELEASE_ID="$(date +%s)-1"
-bash scripts/package-docker.sh /tmp/personal-website-release.tar.gz
-WEBSITE_IMAGE="personal-website:$RELEASE_ID" bash scripts/test-docker.sh
+bash scripts/deployment/package-docker.sh /tmp/personal-website-release.tar.gz
+WEBSITE_IMAGE="personal-website:$RELEASE_ID" bash tests/deployment/test-docker.sh
 ```
 
 On x86 machines, install/configure ARM64 emulation before testing; GitHub Actions

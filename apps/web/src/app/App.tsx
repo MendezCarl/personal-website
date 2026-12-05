@@ -1,0 +1,30 @@
+import { useState, type FC } from 'react'
+import './styles/layout.css'
+import type { Page } from './navigation'
+import { SiteLayout } from '../components/layout/SiteLayout'
+import { HomePage } from '../features/home/HomePage'
+import { WorkPage } from '../features/work/WorkPage'
+import { ExperiencesPage } from '../features/experiences/ExperiencesPage'
+import { PhotosPage } from '../features/photos/PhotosPage'
+import { EntriesPage } from '../features/entries/EntriesPage'
+
+const pageComponents: Record<Page, FC> = {
+  Home: HomePage,
+  Work: WorkPage,
+  Experiences: ExperiencesPage,
+  Photos: PhotosPage,
+  Entries: EntriesPage,
+}
+
+function App() {
+  const [page, setPage] = useState<Page>('Home')
+  const PageComponent = pageComponents[page]
+
+  return (
+    <SiteLayout page={page} setPage={setPage}>
+      <PageComponent />
+    </SiteLayout>
+  )
+}
+
+export default App

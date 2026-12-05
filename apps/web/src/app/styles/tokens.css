@@ -1,0 +1,25 @@
+.layout {
+  --bg: #ffffff;
+  --text-primary: #4a4a4a;
+  --text-secondary: #5f5f5f;
+  --text-nav: #3f3f3f;
+  --text-link: #000000;
+  --hr: #eee;
+  --selection: #bfe0ff;
+  --image-bg: #f7f7f7;
+  --toggle-bg: transparent;
+  --toggle-hover: #e0e0e0;
+}
+
+.layout.dark {
+  --bg: #1a1a1a;
+  --text-primary: #d4d4d4;
+  --text-secondary: #a0a0a0;
+  --text-nav: #c0c0c0;
+  --text-link: #e0e0e0;
+  --hr: #333;
+  --selection: #3a5a7a;
+  --image-bg: #2a2a2a;
+  --toggle-bg: transparent;
+  --toggle-hover: #333;
+}

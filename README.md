@@ -1,48 +1,82 @@
 # Personal website
 
-Personal portfolio built with React, TypeScript, and Vite.
+React/TypeScript portfolio with a FastAPI backend scaffold. The public site is
+still static; the API currently provides only a local health endpoint.
 
 ## Documentation
 
-- [Entries guide](docs/ENTRIES.md): add and organize the site's Markdown entries.
-- [AWS deployment](docs/DEPLOY.md): provision EC2, configure CI, enable HTTPS, and recover deployments.
-- [Docker guide](docs/DOCKER.md): build, test, and deploy the containerized frontend.
+- [Architecture](docs/ARCHITECTURE.md): workspace structure and feature boundaries.
+- [Dependency security](docs/DEPENDENCIES.md): pnpm/uv policies, audits, and updates.
+- [Entries guide](docs/ENTRIES.md): add and organize Markdown entries.
+- [AWS deployment](docs/DEPLOY.md): EC2, HTTPS, CI, and recovery.
+- [Docker guide](docs/DOCKER.md): local containers and production release bundles.
 
 ## Local development
 
-Use Node.js 24 and npm. Run commands from the repository root:
+Use Node.js 24, pnpm **11.6.0**, and uv **0.11.21** (the versions used in CI).
+Python is pinned in `apps/api/.python-version`; install that interpreter before
+syncing. CI uses `setup-python` so it does not depend on uv's download catalog.
+Install uv using its [official instructions](https://docs.astral.sh/uv/getting-started/installation/).
+If needed, bootstrap pnpm with `npm install --global pnpm@11.6.0 --ignore-scripts`.
+
+From the repository root:
 
 ```bash
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-## Checks and production build
+In another terminal, start the optional API:
 
 ```bash
-npm run lint
-npm run build
-npm run preview
+cd apps/api
+uv sync --locked --no-build
+uv run --locked --no-build uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Vite writes the production site to `dist/`. The preview command serves that build
-locally; it is not the production web server.
+API health: `http://localhost:8000/api/health`; local API docs:
+`http://localhost:8000/docs`. The frontend does not call the API yet.
+
+## Checks
+
+```bash
+pnpm lint
+pnpm test
+pnpm build
+pnpm audit --audit-level high
+
+cd apps/api
+uv run --locked --no-build ruff check .
+uv run --locked --no-build ruff format --check .
+uv run --locked --no-build pytest
+uv run --locked --no-build pip-audit --progress-spinner off
+```
+
+`pnpm preview` serves the production frontend locally. Vite writes its output to
+`apps/web/dist/`; preview is not the production server.
 
 ## Project layout
 
-- `src/`: React application, styles, and website content.
-- `src/content/`: Markdown entries published on the website; these are not developer docs.
-- `public/`: static assets copied into the build.
-- `docs/`: developer and deployment guides, not included in the website build.
-- `Dockerfile`, `compose.yaml`, `docker/`: container build, runtime settings, and web server config.
-- `infrastructure/`: AWS CloudFormation template.
-- `scripts/`: deployment automation.
-- `.github/workflows/`: PR validation and main-branch deployments.
+```text
+apps/
+  web/                 React + Vite; feature-oriented src/
+  api/                 FastAPI app, routers, tests, pyproject.toml and uv.lock
+scripts/deployment/    Image packaging and EC2 deployment helpers
+tests/deployment/      Container smoke tests and mocked rollback tests
+docker/               Frontend web-server configuration
+infrastructure/       CloudFormation template
+docs/                 Developer and deployment guides
+.github/              CI workflows and dependency-update configuration
+```
+
+Frontend dependencies use the root pnpm workspace and `pnpm-lock.yaml`. Python
+dependencies use `apps/api/uv.lock`; the two ecosystems do not share a lockfile.
+Site entries remain Markdown under `apps/web/src/content/` and photos remain in
+`apps/web/public/photos/` until database-backed editing is implemented.
 
 ## Public repository safety
 
-Everything committed here, including `docs/`, is publicly readable. Deployment
-instructions may be public, but credentials, tokens, private keys, sensitive
-session output, and private operational notes must stay out of the repository.
-Resource identifiers are not authentication secrets; use CloudFormation outputs
-to look up current values rather than hardcoding them in documentation.
+Everything committed here, including `docs/`, is public. Never commit credentials,
+tokens, private keys, sensitive session output, or private operational notes.
+Look up current AWS resource IDs through CloudFormation outputs. Dependency
+lockfiles and audits improve controls but do not guarantee packages are safe.

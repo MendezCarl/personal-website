@@ -1,0 +1,12 @@
+packages:
+  - apps/web
+
+# Fail when a newly introduced dependency needs an unreviewed install script.
+strictDepBuilds: true
+allowBuilds:
+  esbuild: true
+  fsevents: false
+
+# Delay newly published versions and reject Git/URL transitive dependencies.
+minimumReleaseAge: 1440
+blockExoticSubdeps: true

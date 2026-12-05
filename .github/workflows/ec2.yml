@@ -18,22 +18,25 @@ jobs:
       RELEASE_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm audit --audit-level high
       - name: Test deployment cutover and rollback logic
-        run: bash scripts/test-deploy-container.sh
+        run: bash tests/deployment/test-deploy-container.sh
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Build and package ARM64 container
-        run: bash scripts/package-docker.sh "$RUNNER_TEMP/release.tar.gz"
+        run: bash scripts/deployment/package-docker.sh "$RUNNER_TEMP/release.tar.gz"
       - name: Smoke-test container
         env:
           WEBSITE_IMAGE: personal-website:${{ env.RELEASE_ID }}
-        run: bash scripts/test-docker.sh
+        run: bash tests/deployment/test-docker.sh
       - uses: actions/upload-artifact@v4
         with:
           name: website-container
@@ -71,4 +74,4 @@ jobs:
           aws-region: us-east-2
           allowed-account-ids: '184972554544'
       - name: Deploy image and check result
-        run: bash scripts/deploy-ec2.sh "$RUNNER_TEMP/website-container/release.tar.gz"
+        run: bash scripts/deployment/deploy-ec2.sh "$RUNNER_TEMP/website-container/release.tar.gz"

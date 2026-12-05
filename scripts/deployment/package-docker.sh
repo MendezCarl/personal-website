@@ -10,7 +10,13 @@ trap 'rm -rf "$work"' EXIT
 docker buildx build --platform linux/arm64 --load --tag "$image" .
 test "$(docker image inspect "$image" --format '{{.Architecture}}')" = arm64
 docker image save --output "$work/image.tar" "$image"
+api_image="personal-website-api:$release"
+docker buildx build --platform linux/arm64 --load --tag "$api_image" -f apps/api/Dockerfile .
+test "$(docker image inspect "$api_image" --format '{{.Architecture}}')" = arm64
+docker image save --output "$work/api-image.tar" "$api_image"
+cp compose.production.yaml "$work/compose.production.yaml"
+cp compose.proxy.yaml "$work/compose.proxy.yaml"
 cp compose.yaml "$work/compose.yaml"
 cp scripts/deployment/deploy-container.sh "$work/deploy-container.sh"
-COPYFILE_DISABLE=1 tar -czf "$output" -C "$work" image.tar compose.yaml deploy-container.sh
+COPYFILE_DISABLE=1 tar -czf "$output" -C "$work" image.tar api-image.tar compose.yaml compose.production.yaml compose.proxy.yaml deploy-container.sh
 echo "Packaged $image in $output"

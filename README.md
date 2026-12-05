@@ -11,6 +11,7 @@ still static; the API currently provides only a local health endpoint.
 - [Journal editor preview](docs/JOURNAL_EDITOR.md): local Tiptap editing and design controls.
 - [Journal storage](docs/JOURNAL_STORAGE.md): local SQLite foundation and editor data model.
 - [Entries guide](docs/ENTRIES.md): add and organize Markdown entries.
+- [Production journal](docs/PRODUCTION_JOURNAL.md): Docker runtime, secrets, backups and activation.
 - [AWS deployment](docs/DEPLOY.md): EC2, HTTPS, CI, and recovery.
 - [Docker guide](docs/DOCKER.md): local containers and production release bundles.
 

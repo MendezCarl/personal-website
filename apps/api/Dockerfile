@@ -18,7 +18,7 @@ COPY --from=build /app/.venv /app/.venv
 COPY apps/api/app /app/app
 COPY apps/api/alembic.ini /app/alembic.ini
 COPY apps/api/migrations /app/migrations
-RUN install -d -o 65534 -g 65534 -m 0700 /var/lib/personal-website
+RUN install -d -o 65534 -g 65534 -m 0700 /var/lib/personal-website /run/journal-secrets
 USER 65534:65534
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \

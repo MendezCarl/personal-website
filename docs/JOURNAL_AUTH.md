@@ -1,5 +1,10 @@
 # Owner login and persistent drafts
 
+Production journal deployment is prepared separately; see
+[Docker runtime, Parameter Store, backups and activation](PRODUCTION_JOURNAL.md).
+The historical static-only instructions below apply until that rollout is enabled.
+
+
 ## Status
 
 The application now includes GitHub OAuth login and create/list/open/save draft

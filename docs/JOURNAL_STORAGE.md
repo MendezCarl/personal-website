@@ -1,10 +1,16 @@
 # Journal storage foundation
 
+## Authenticated draft workflow
+
+Owner-only draft APIs now use this storage layer; see [Journal authentication](JOURNAL_AUTH.md).
+Migration `0003_auth` adds sessions and pending logins. Production deployment, S3,
+uploads and content migration remain pending.
+
 ## Status and scope
 
-This is a local backend foundation, not a completed CMS. No content, uploads,
-authentication, editor, new HTTP routes, or production services are introduced.
-The API still serves only its health endpoint. Existing Markdown and photos stay
+This is local application storage, not a deployed CMS. Owner-only authentication
+and draft HTTP APIs are implemented; uploads and production services are pending.
+Existing Markdown and photos stay
 unchanged; no import runs at startup or during deployment. S3 is the agreed asset
 and off-host backup destination, but no bucket, IAM changes, or cloud resources
 are provisioned here. Do not mark the editing or production milestones complete.
@@ -67,9 +73,8 @@ revision updates/deletion. Unique slugs and revision numbers, JSON validity, and
 asset metadata checks are enforced in SQLite too. The query metadata is not a
 migration generator; author and review Alembic migrations explicitly. Permanent
 purging, trash restoration, category management, slug redirects, asset upload
-validation, gallery publishing, authors/audit events, and authentication tables
-are later work. The storage layer is trusted internal code, not an authorization
-boundary; all future admin routes must authenticate and authorize callers.
+validation, gallery publishing, and authors/audit events are later work. The storage layer is trusted internal code, not an authorization
+boundary; all admin routes authenticate and authorize callers separately.
 
 ## Native local use
 
@@ -158,8 +163,7 @@ checks the built image as a non-root user with a read-only filesystem, using a
 disposable volume across migration, container recreation, snapshot and restore.
 Production frontend deployment stays unchanged.
 
-Next focused PRs: admin authentication; authorized public/admin entry APIs;
-validated S3 upload/asset APIs; content import; renderer and mobile page builder;
+Next focused PRs: public entry APIs; validated S3 upload/asset APIs; content import; renderer and mobile page builder;
 and finally production capacity, backups, routing, and deployment. Each needs its
 own behavior and integration tests. Existing entries remain the public source
 until a verified import and explicit cutover.
@@ -193,5 +197,5 @@ New v2 documents need only a desktop layout. An optional v1 mobile layout is
 retained during explicit conversion, but mobile authoring is deferred. Call
 `convert_to_v2` deliberately to produce a new copy; v1 validation and immutable
 stored documents remain supported. Text rotation/overlap may change during this
-flow conversion and should be reviewed before publishing. The local browser
-editor is not connected to these storage functions. See [the desktop editor](JOURNAL_EDITOR.md).
+flow conversion and should be reviewed before publishing. The authenticated browser editor connects to these functions through owner-only
+draft APIs; the development-only preview remains memory-only. See [the desktop editor](JOURNAL_EDITOR.md).

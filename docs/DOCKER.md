@@ -1,8 +1,12 @@
 # Docker deployment
 
 Production deployment still serves the static React/Vite site only. A local-only
-FastAPI scaffold is available through the optional `api` Compose profile. It does
-not add a database, authentication, uploads, or persistent user content.
+FastAPI service is available through the optional `api` Compose profile.
+Owner login and draft APIs require explicit configuration and migrations; uploads
+remain pending.
+
+See [owner login configuration](JOURNAL_AUTH.md). The default unconfigured API
+and production frontend-only delivery remain unchanged.
 
 ## Local use
 
@@ -44,8 +48,8 @@ docker compose --profile api down
 
 The API uses uv 0.11.21 with locked, wheels-only dependencies and Python 3.13.
 Its final image runs as a non-root user, without uv or development dependencies.
-The Compose profile exposes it only on localhost; the frontend doesn't call it
-yet. Production SSM bundles deploy **only the website**, regardless of the profile
+The Compose profile exposes it only on localhost. Vite proxies local `/api`
+requests to it; authentication requires the browser origin and GitHub settings. Production SSM bundles deploy **only the website**, regardless of the profile
 used on a developer's machine. Public backend routing/authentication are later work.
 
 For persistent **local** journal storage, use the explicit migration commands

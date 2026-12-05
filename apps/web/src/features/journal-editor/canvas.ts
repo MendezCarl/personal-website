@@ -95,6 +95,7 @@ export function reorderElement(document: CanvasDocument, id: string, direction: 
 }
 
 export function validateCanvas(document: CanvasDocument) {
+  if ('asset_id' in document.background && document.background.asset_id != null) throw new Error('Background images are not supported by this editor yet.')
   const ids = new Set(document.elements.map(e => e.id))
   if (document.schema_version !== 2 || ids.size !== document.elements.length || ids.size > 200
     || document.reading_order.length !== ids.size || new Set(document.reading_order).size !== ids.size
@@ -103,6 +104,8 @@ export function validateCanvas(document: CanvasDocument) {
   const color = /^#[0-9a-f]{6}$/i
   if (!color.test(document.background.color) || !color.test(document.accent_color)) throw new Error('Invalid page color.')
   for (const element of document.elements) {
+    if (!['text', 'frame', 'shape'].includes(element.type)) throw new Error('This entry contains elements not supported by this editor yet.')
+    if (element.type === 'frame' && 'asset_id' in element.background && element.background.asset_id != null) throw new Error('Frame images are not supported by this editor yet.')
     if (element.type === 'text') fromStoredRichText(element.document)
     if (element.type === 'frame' && !color.test(element.background.color)) throw new Error('Invalid frame color.')
     if (element.type === 'shape' && !color.test(element.color)) throw new Error('Invalid shape color.')

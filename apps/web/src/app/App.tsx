@@ -21,7 +21,9 @@ function App({ initialPage = 'Home', entriesPage }: { initialPage?: Page, entrie
   const PageComponent = page === 'Entries' && entriesPage ? entriesPage : pageComponents[page]
 
   return (
-    <SiteLayout page={page} setPage={setPage}>
+    <SiteLayout page={page} setPage={next => {
+      if (next === page || window.dispatchEvent(new Event('journal-before-navigate', { cancelable: true }))) setPage(next)
+    }}>
       <PageComponent />
     </SiteLayout>
   )

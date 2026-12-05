@@ -63,3 +63,12 @@ test('nested reading order keeps children grouped independently of visual layers
   assert.deepEqual(page.reading_order.slice(-3), [last, frame, child])
   validateCanvas(page)
 })
+
+test('unsupported stored images are rejected before opening an editor that cannot render them', () => {
+  const photoPage = newCanvas()
+  Object.assign(photoPage.elements[0], { type: 'photo', asset_id: crypto.randomUUID() })
+  assert.throws(() => validateCanvas(photoPage), /not supported/)
+  const backgroundPage = newCanvas()
+  Object.assign(backgroundPage.background, { asset_id: crypto.randomUUID() })
+  assert.throws(() => validateCanvas(backgroundPage), /not supported/)
+})

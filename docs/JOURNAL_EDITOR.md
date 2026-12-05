@@ -1,5 +1,11 @@
 # Local desktop journal editor
 
+## Authenticated editor
+
+The unlinked `/frontend` route now supports owner-only GitHub login and persistent
+draft saves. See [setup, security and limitations](JOURNAL_AUTH.md). The API is
+not deployed in production. The development preview below remains memory-only.
+
 ## Status and opening the editor
 
 This development-only editor is a browser prototype with no authentication,
@@ -16,8 +22,8 @@ pnpm dev
 ```
 
 Visit `http://localhost:5173/__journal-preview` (or the port Vite prints).
-`import.meta.env.DEV` gates a dynamic import; Vite excludes the editor and Tiptap
-from the production bundle. This gate does not replace admin authentication.
+`import.meta.env.DEV` gates a dynamic import; Vite excludes this preview entry point
+from production. The authenticated editor and Tiptap are now a lazy production chunk. This gate does not replace admin authentication.
 Desktop is the current scope. Mobile arrangements and controls are deferred.
 
 ## Editing
@@ -141,9 +147,9 @@ read preview, and console errors at a desktop viewport.
 
 ## Remaining delivery
 
-Authenticate the single owner before adding editable APIs. Then implement real
-loading/saving/conflict handling, explicit Publish, asset validation and S3
-uploads, content import, and a verified public renderer/API cutover. Publishing
+Owner authentication and draft loading/saving/conflict handling are implemented
+in the separate `/frontend` workflow. Next implement explicit Publish, asset
+validation and S3 uploads, content import, and a verified public renderer/API cutover. Publishing
 updates a database revision pointer; it must not require repository commits.
 Production API capacity, persistent storage, off-host backups and deployment
 need separate review and approval. Mobile remains deferred.

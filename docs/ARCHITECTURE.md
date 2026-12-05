@@ -1,12 +1,16 @@
 # Code organization
 
+Owner-only GitHub authentication and draft HTTP APIs are now available locally;
+see [Journal authentication](JOURNAL_AUTH.md). The unlinked `/frontend` editor uses
+these APIs. Production API deployment and public content cutover remain pending.
+
 ## Workspace boundaries
 
 - `apps/web`: React/Vite frontend, managed by the root pnpm workspace.
 - `apps/api`: independent Python/FastAPI project, managed by uv.
 - No shared package is needed until both apps have a real shared contract.
-- The API is a local scaffold, not a publicly deployed backend. Its health router
-  is under `/api/health`; the website's existing behavior is unchanged.
+- The API has local health, owner authentication and draft routers under `/api`.
+  It is not publicly deployed; public entries still load from Markdown.
 
 ## Frontend
 
@@ -42,8 +46,7 @@ from `experiences`; avoid duplicate versions just to enforce artificial isolatio
 
 `entries/loadEntries.ts` handles Vite-specific content discovery, while
 `buildFileTree.ts` is independent of Vite and unit tested. Later, API-backed
-loading can replace the loader without changing the tree UI. This refactor does
-not add a database or change entry identifiers/nesting behavior.
+loading can replace the loader without changing the tree UI. The public loader remains independent of the authenticated draft APIs.
 
 Existing CSS rules stay in their original relative order to avoid accidentally
 changing mobile styling during an organizational refactor. Shared theme values
@@ -58,6 +61,10 @@ apps/api/
     main.py                  Application factory and app instance
     routers/
       health.py
+      auth.py                Owner login, session and logout
+      drafts.py              Authorized draft reads and writes
+    auth.py                  GitHub identity, sessions and request authorization
+    storage/                 SQLite primitives and operator commands
   tests/
   pyproject.toml
   uv.lock
@@ -67,15 +74,14 @@ apps/api/
 
 The local journal storage foundation is documented in [Journal storage](JOURNAL_STORAGE.md).
 It stores versioned rich-text/layout JSON in SQLite and references future private
-S3 assets. It does not yet add API routes, authentication, uploads, import, or an
-editor. Existing public content remains static.
+S3 assets. Owner-only HTTP APIs and the `/frontend` editor now use this storage
+layer. Uploads and import remain pending; existing public content stays static.
 
 Add routers for actual resources as they are implemented. Introduce service and
 storage modules when there is real behavior to separate; do not create empty
 abstraction layers. Admin authentication must precede any editable-content API.
-The scaffold intentionally has no uploads, database, Spotify tokens, or CORS
-wildcards. `/docs` is for local development; decide its production exposure when
-the backend is deployed.
+There are no upload endpoints, Spotify tokens or CORS wildcards. API docs are
+disabled unless explicitly enabled for local development.
 
 ## Delivery
 

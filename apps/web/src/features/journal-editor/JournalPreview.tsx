@@ -1,7 +1,8 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { alignElements, setFlowGap, snapDrag, type AlignAction, type Box, type Guide } from './alignment'
 import { TextBlockEditor } from './TextBlockEditor'
 import { LocationPicker } from './LocationPicker'
+import { EditorAPIError } from './editorApi'
 import { RichTextPreview } from './RichTextPreview'
 import { addElement, insertCanvasBlock, folderPath, newCanvas, removeElement, reorderElement, updatePlacement, validateCanvas, validateFolders,
   type CanvasDocument, type CanvasElement, type Folder, type LocalDraft, type Placement } from './canvas'
@@ -21,17 +22,53 @@ function initialFolders(): Folder[] {
   return folders
 }
 
-export function JournalPreview() {
-  const [document, setDocument] = useState(newCanvas)
+type Persistence = { initiallySaved: boolean; onSave: (draft: LocalDraft) => Promise<void>; onExit: () => void }
+
+export function JournalPreview({ initialDraft, persistence }: { initialDraft?: LocalDraft; persistence?: Persistence } = {}) {
+  const [document, setDocument] = useState(() => initialDraft?.document ?? newCanvas())
   const [selected, setSelected] = useState<string | null>(() => document.reading_order[0] ?? null)
   const [inspector, setInspector] = useState<'page' | 'element' | 'layers' | 'folders' | 'snapshot' | 'align'>('page')
   const [mode, setMode] = useState<'write' | 'read'>('write')
-  const [folders, setFolders] = useState(initialFolders)
-  const [folderId, setFolderId] = useState<string | null>(null)
+  const [folders, setFolders] = useState(() => initialDraft?.folders ?? initialFolders())
+  const [folderId, setFolderId] = useState<string | null>(initialDraft?.folder_id ?? null)
   const [locationOpen, setLocationOpen] = useState(false)
-  const [title, setTitle] = useState('Untitled entry')
-  const [slug] = useState(() => `entry-${crypto.randomUUID()}`)
+  const [title, setTitle] = useState(initialDraft?.title ?? 'Untitled entry')
+  const [slug] = useState(() => initialDraft?.slug ?? `entry-${crypto.randomUUID()}`)
   const [saved, setSaved] = useState<string | null>(null)
+  const draft: LocalDraft = { title, slug, folder_id: folderId, folders, document }
+  const fingerprint = JSON.stringify(draft)
+  const [savedFingerprint, setSavedFingerprint] = useState(() => persistence?.initiallySaved ? fingerprint : null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [saveErrorStatus, setSaveErrorStatus] = useState<number | null>(null)
+  const dirty = Boolean(persistence) && fingerprint !== savedFingerprint
+  useEffect(() => {
+    if (!dirty && !saving) return
+    function beforeUnload(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = '' }
+    function beforeNavigate(event: Event) {
+      if (saving) { event.preventDefault(); return }
+      if (!window.confirm('Discard unsaved changes?')) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', beforeUnload)
+    window.addEventListener('journal-before-navigate', beforeNavigate)
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload)
+      window.removeEventListener('journal-before-navigate', beforeNavigate)
+    }
+  }, [dirty, saving])
+  async function persistDraft() {
+    if (!persistence || saving) return
+    try {
+      validateCanvas(document); validateFolders(folders)
+      if (!title.trim()) throw new Error('Give the entry a title.')
+      setSaving(true); setSaveError(''); setSaveErrorStatus(null)
+      await persistence.onSave(draft)
+      setSavedFingerprint(fingerprint)
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Save failed. Your edits are still in this tab.')
+      setSaveErrorStatus(error instanceof EditorAPIError ? error.status : null)
+    } finally { setSaving(false) }
+  }
   const [epoch, setEpoch] = useState(0)
   const [notice, setNotice] = useState('Changes and snapshots live only in this tab.')
   const [error, setError] = useState('')
@@ -223,8 +260,17 @@ export function JournalPreview() {
   const folderOptions = folders.map(f => <option key={f.id} value={f.id}>{folderPath(folders, f.id).map(f => f.name).join(' / ')}</option>)
 
   return <section className="journalStudio" aria-label="Entry editor preview">
-    <header className="journalStudioHeader"><h2 className="sectionTitle">entry editor <span className="journalPreviewLabel">/ desktop preview</span></h2><a href="/">back to website</a></header>
-    <p className="journalLocalNotice">Local experiment. Nothing is saved to the database or published. Refreshing clears changes and snapshots.</p>
+    <header className="journalStudioHeader"><h2 className="sectionTitle">entry editor <span className="journalPreviewLabel">/ {persistence ? 'private drafts' : 'desktop preview'}</span></h2><a href="/">back to website</a></header>
+    {persistence ? <div className="journalPersistence">
+      <p>Manual draft saves go to the database. Saving does not publish.</p>
+      <button disabled={saving || !dirty || Object.values(textErrors).some(Boolean)} onClick={() => void persistDraft()}>Save draft</button>
+      <button disabled={saving} onClick={() => { if (!dirty || window.confirm('Discard unsaved changes?')) persistence.onExit() }}>Back to drafts</button>
+      <span role="status">{saving ? 'Saving…' : saveError ? 'Save failed — edits kept in this tab.' : dirty ? 'Unsaved changes' : 'Saved to database'}</span>
+      {saveError && <p role="alert">{saveError}
+        {saveErrorStatus === 401 && <> <a href="/api/auth/github/login" target="_blank" rel="noopener noreferrer">Sign in again in a new tab</a>, then retry saving here.</>}
+        {saveErrorStatus === 409 && <> Keep this tab open and <a href="/frontend" target="_blank" rel="noopener noreferrer">review the saved draft in another tab</a> before reconciling your edits.</>}
+      </p>}
+    </div> : <p className="journalLocalNotice">Local experiment. Nothing is saved to the database or published. Refreshing clears changes and snapshots.</p>}
     <div className="journalEntryFields">
       <label>Title<input value={title} maxLength={200} onChange={e => { setTitle(e.target.value); setNotice('Unsnapshotted changes in this tab.') }} /></label>
       <div className="journalLocationSummary">
@@ -253,7 +299,7 @@ export function JournalPreview() {
     </div>}
     <div ref={setToolbarHost} className="journalToolbarHost" hidden={mode !== 'write'} />
     {mode === 'write' && <p className="journalSlashHint">Type / to add a block. Select a tool or element to see its details on the right.</p>}
-    <p className="journalStatus" role="status">{notice}</p>
+    <p className="journalStatus" role="status">{persistence ? 'Snapshots are temporary in-tab copies; use Save draft for database storage.' : notice}</p>
     {(error || Object.values(textErrors).some(Boolean)) && <p role="alert" className="journalError">{error || Object.values(textErrors).find(Boolean)}</p>}
     <div className={`journalStudioGrid ${mode === 'read' ? 'journalStudioGridRead' : ''}`}>
       <section className="journalWorkspace" aria-label="Journal workspace">

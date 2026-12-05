@@ -82,10 +82,16 @@ included in pointer movement. There are no resize handles, layout undo/redo, pho
 
 ## Entry organization and snapshots
 
-Title and Location controls sit above the canvas. The folder tree starts from
+Title and a dotted-underlined Location button sit above the canvas. Click Location
+for a modal folder picker with the current destination, a nested folder list,
+and New location. New locations are created inside the selected folder and become
+the selected destination. Use this location applies the folder tree and entry
+location together; Cancel, Escape, or a backdrop click discards pending changes.
+Duplicate sibling names and invalid depth are rejected. The native modal traps
+focus and restores it to the trigger when closed. The folder tree starts from
 existing Markdown directory names as a local demonstration; it does not import
-entries or persist folders. Create nested folders beneath the selected Location,
-or move that folder with the parent selector in the Folders tool. Cycles, missing parents, duplicate
+entries or persist folders. Create nested locations in the picker, or move a folder with the parent selector
+in the Folders tool. Cycles, missing parents, duplicate
 sibling names and ancestry deeper than 16 folders are rejected.
 
 The generated entry slug is independent of title and location. The Snapshot tool
@@ -129,7 +135,8 @@ Tests cover rich-text schema serialization, nested frame snapshots, geometry,
 parent cycles/depth, sibling order, local folder validation, v1 conversion,
 migration from populated v1 storage, draft/public location isolation and v2
 storage publication. Browser checks should cover text growth, nested editing,
-frame movement/rotation/resizing, folder creation/invalid moves, snapshot reopen,
+frame movement/rotation/resizing, location modal selection/creation/cancellation, duplicate names, keyboard focus,
+folder invalid moves, snapshot reopen,
 read preview, and console errors at a desktop viewport.
 
 ## Remaining delivery

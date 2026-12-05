@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { alignElements, setFlowGap, snapDrag, type AlignAction, type Box, type Guide } from './alignment'
 import { TextBlockEditor } from './TextBlockEditor'
+import { LocationPicker } from './LocationPicker'
 import { RichTextPreview } from './RichTextPreview'
 import { addElement, insertCanvasBlock, folderPath, newCanvas, removeElement, reorderElement, updatePlacement, validateCanvas, validateFolders,
   type CanvasDocument, type CanvasElement, type Folder, type LocalDraft, type Placement } from './canvas'
@@ -27,7 +28,7 @@ export function JournalPreview() {
   const [mode, setMode] = useState<'write' | 'read'>('write')
   const [folders, setFolders] = useState(initialFolders)
   const [folderId, setFolderId] = useState<string | null>(null)
-  const [folderName, setFolderName] = useState('')
+  const [locationOpen, setLocationOpen] = useState(false)
   const [title, setTitle] = useState('Untitled entry')
   const [slug] = useState(() => `entry-${crypto.randomUUID()}`)
   const [saved, setSaved] = useState<string | null>(null)
@@ -226,9 +227,14 @@ export function JournalPreview() {
     <p className="journalLocalNotice">Local experiment. Nothing is saved to the database or published. Refreshing clears changes and snapshots.</p>
     <div className="journalEntryFields">
       <label>Title<input value={title} maxLength={200} onChange={e => { setTitle(e.target.value); setNotice('Unsnapshotted changes in this tab.') }} /></label>
-      <label>Location<select value={folderId ?? ''} onChange={e => { setFolderId(e.target.value || null); setNotice('Unsnapshotted changes in this tab.') }}><option value="">Notes / root</option>{folderOptions}</select></label>
+      <div className="journalLocationSummary">
+        <button type="button" className="journalLocationTrigger" aria-haspopup="dialog" aria-expanded={locationOpen}
+          aria-describedby="journal-current-location" aria-controls={locationOpen ? 'journal-location-picker' : undefined}
+          onClick={() => setLocationOpen(true)}>Location</button>
+        <span id="journal-current-location">{['Notes', ...folderPath(folders, folderId).map(folder => folder.name)].join(' / ')}</span>
+      </div>
     </div>
-    <p className="journalStatus">Notes / {folderPath(folders, folderId).map(f => f.name).join(' / ') || 'root'}</p>
+
     <div className="journalViewControls"><div role="group" aria-label="Editor view">
       <button aria-pressed={mode === 'write'} onClick={() => setMode('write')}>Write</button>
       <button aria-pressed={mode === 'read'} onClick={() => setMode('read')}>Read preview</button>
@@ -320,11 +326,7 @@ export function JournalPreview() {
         {inspector === 'folders' && <>
         <h2 className="sectionTitle">folders</h2>
         <nav aria-label="Folder tree"><button aria-pressed={folderId === null} onClick={() => setFolderId(null)}>Notes / root</button>{folderTree(null)}</nav>
-        <p>New folders are created inside the selected Location.</p>
-        <form onSubmit={e => { e.preventDefault(); attempt(() => {
-          const next = [...folders, { id: crypto.randomUUID(), name: folderName.trim(), parent_id: folderId }]
-          validateFolders(next); setFolders(next); setFolderName(''); setNotice('Folder changes have not been snapshotted.')
-        }) }}><label>New folder name<input value={folderName} maxLength={100} onChange={e => setFolderName(e.target.value)} /></label><button type="submit">Create folder</button></form>
+        <button type="button" onClick={() => setLocationOpen(true)}>Choose or create location</button>
         {folderId && <label>Move selected folder to<select value={folders.find(f => f.id === folderId)?.parent_id ?? ''} onChange={e => attempt(() => {
           const next = folders.map(f => f.id === folderId ? { ...f, parent_id: e.target.value || null } : f)
           validateFolders(next); setFolders(next); setNotice('Folder changes have not been snapshotted.')
@@ -347,5 +349,12 @@ export function JournalPreview() {
         </>}
       </aside>
     </div>
+    {locationOpen && <LocationPicker folders={folders} location={folderId} onCancel={() => setLocationOpen(false)}
+      onChoose={(nextFolders, location) => {
+        setFolders(nextFolders)
+        setFolderId(location)
+        setLocationOpen(false)
+        setNotice('Location updated in this tab. Store a snapshot to keep it with the page.')
+      }} />}
   </section>
 }

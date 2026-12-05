@@ -129,3 +129,23 @@
 .journalAlignButtons { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; margin-top: .75rem; }
 .journalAlignButtons[role=group] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .journalAlignButtons button { min-width: 0; text-transform: capitalize; }
+.journalEntryFields { align-items: end; margin-bottom: 1rem; }
+.journalLocationSummary { display: flex; align-items: center; gap: .75rem; max-width: 50%; min-height: 44px; }
+.journalStudio .journalLocationTrigger { border: 0; padding: .4rem 0; background: transparent; text-decoration: underline dotted; text-underline-offset: 4px; }
+.journalLocationSummary>span { color: var(--text-secondary); font-size: .8rem; max-width: 220px; overflow-wrap: anywhere; }
+.journalLocationDialog { width: min(480px, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); overflow-y: auto; padding: 1.25rem; border: 1px solid var(--hr); color: var(--text-primary); background: var(--bg); font: inherit; }
+.journalLocationDialog::backdrop { background: #0006; }
+.journalLocationHeader { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.journalLocationHeader h2 { font-size: 1.1rem; font-weight: 400; margin: 0; }
+.journalLocationDialog p { font-size: .85rem; color: var(--text-secondary); }
+.journalLocationTree { max-height: 260px; overflow-y: auto; border-block: 1px solid var(--hr); padding-block: .5rem; }
+.journalLocationTree ul { list-style: none; margin: .25rem 0; padding-left: 1.25rem; }
+.journalLocationTree button { display: block; width: 100%; text-align: left; border-color: transparent; }
+.journalLocationDestination span, .journalLocationDestination strong { display: block; }
+.journalLocationDestination strong { font-weight: 400; margin-top: .25rem; color: var(--text-primary); overflow-wrap: anywhere; }
+.journalLocationNew { text-decoration: underline dotted; text-underline-offset: 4px; }
+.journalLocationCreate label { font-size: .85rem; display: block; margin-bottom: .4rem; }
+.journalLocationCreate small { display: block; margin: .5rem 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.journalLocationCreate>div, .journalLocationFooter { display: flex; flex-wrap: wrap; gap: .5rem; }
+.journalLocationFooter { justify-content: flex-end; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--hr); }
+.journalLocationDialog .journalPrimary { background: var(--selection); }

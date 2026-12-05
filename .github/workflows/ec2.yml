@@ -33,6 +33,11 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Build and package ARM64 container
         run: bash scripts/deployment/package-docker.sh "$RUNNER_TEMP/release.tar.gz"
+      - name: Test production Compose container creation
+        env:
+          API_IMAGE: personal-website-api:${{ env.RELEASE_ID }}
+          WEBSITE_IMAGE: personal-website:${{ env.RELEASE_ID }}
+        run: bash tests/deployment/test-production-compose.sh
       - name: Smoke-test container
         env:
           WEBSITE_IMAGE: personal-website:${{ env.RELEASE_ID }}

@@ -10,7 +10,7 @@ x-journal: &journal
   pids_limit: 64
   mem_limit: 96m
   memswap_limit: 128m
-  tmpfs: [/tmp:size=16m,mode=1777]
+  tmpfs: ['/tmp:size=16m,mode=1777']
   environment: &journal-env
     AWS_DEFAULT_REGION: us-east-2
     AWS_REGION: us-east-2

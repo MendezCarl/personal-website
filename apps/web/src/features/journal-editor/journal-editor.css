@@ -66,3 +66,29 @@
 @media (max-width: 600px) {
   .journalStudioHeader { align-items: flex-start; flex-direction: column; gap: .5rem; }
 }
+
+.journalEntryFields { display: flex; gap: 1rem; }
+.journalEntryFields label { flex: 1; min-width: 0; font-size: .85rem; }
+.journalStudio input:not([type=color]):not([type=checkbox]) { display: block; width: 100%; background: var(--bg); color: var(--text-primary); border: 1px solid var(--hr); font: inherit; padding: .5rem; min-height: 44px; }
+.journalEntryFields select { display: block; width: 100%; }
+.journalAddControls { display: flex; gap: .3rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.journalPaperWrap { overflow: auto; padding: 4px; }
+.journalCanvas { position: relative; display: flex; flex-direction: column; isolation: isolate; padding-bottom: 32px; }
+.journalElement { flex-shrink: 0; display: flow-root; transform-origin: center; overflow-wrap: anywhere; }
+.journalElementSelected { outline: 1px dashed var(--text-secondary); outline-offset: 2px; }
+.journalElement-frame { display: flex; flex-direction: column; }
+.journalCanvas:not(.journalCanvasRead) .journalElement-frame { outline: 1px dotted var(--hr); }
+.journalElementHandle { position: absolute; left: 0; top: -24px; height: 24px; z-index: 1001; }
+.journalElementHandle button { min-height: 24px; padding: 1px 5px; font-size: .7rem; touch-action: none; cursor: grab; }
+.journalElement-shape > .journalElementHandle { position: absolute; inset: 0 auto auto 0; }
+.journalCanvas .journalText .tiptap { min-height: 60px; }
+.journalCanvas .journalToolbar { margin-bottom: .5rem; }
+.journalDesign input[type=color] { display: block; width: 44px; height: 44px; margin-top: .3rem; }
+.journalDesign input[type=checkbox] { width: auto; }
+.journalLayers { list-style: none; padding: 0; }
+.journalLayers li { display: flex; gap: .2rem; margin-bottom: .25rem; }
+.journalLayers li button:first-child { flex: 1; }
+.journalToolbarHost { min-height: 120px; }
+.journalActiveToolbar .journalToolbar { margin-bottom: .5rem; }
+.journalFolderTree { list-style: none; padding-left: .75rem; margin: .25rem 0; }
+.journalFolderTree button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }

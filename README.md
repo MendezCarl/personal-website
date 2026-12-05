@@ -7,6 +7,7 @@ still static; the API currently provides only a local health endpoint.
 
 - [Architecture](docs/ARCHITECTURE.md): workspace structure and feature boundaries.
 - [Dependency security](docs/DEPENDENCIES.md): pnpm/uv policies, audits, and updates.
+- [Journal editor preview](docs/JOURNAL_EDITOR.md): local Tiptap editing and design controls.
 - [Journal storage](docs/JOURNAL_STORAGE.md): local SQLite foundation and editor data model.
 - [Entries guide](docs/ENTRIES.md): add and organize Markdown entries.
 - [AWS deployment](docs/DEPLOY.md): EC2, HTTPS, CI, and recovery.

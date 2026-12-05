@@ -7,6 +7,7 @@ still static; the API currently provides only a local health endpoint.
 
 - [Architecture](docs/ARCHITECTURE.md): workspace structure and feature boundaries.
 - [Dependency security](docs/DEPENDENCIES.md): pnpm/uv policies, audits, and updates.
+- [Owner login and draft saves](docs/JOURNAL_AUTH.md): GitHub setup, sessions and persistence.
 - [Journal editor preview](docs/JOURNAL_EDITOR.md): local Tiptap editing and design controls.
 - [Journal storage](docs/JOURNAL_STORAGE.md): local SQLite foundation and editor data model.
 - [Entries guide](docs/ENTRIES.md): add and organize Markdown entries.
@@ -36,11 +37,11 @@ uv sync --locked --no-build
 uv run --locked --no-build uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-API health: `http://localhost:8000/api/health`; local API docs:
-`http://localhost:8000/docs`. The frontend does not call the API yet. The optional
-journal storage layer has
+API health: `http://localhost:8000/api/health`. Set `JOURNAL_API_DOCS=1` for local
+API docs. The unlinked `/frontend` editor calls authenticated draft APIs when
+configured; see [owner login](docs/JOURNAL_AUTH.md). The journal storage layer has
 explicit migrations and local backup/restore commands; see the journal storage
-guide. It is not connected to HTTP endpoints or deployed in production.
+guide. It now supports owner-only draft HTTP endpoints; the API is not deployed in production.
 
 ## Checks
 

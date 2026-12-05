@@ -1,6 +1,7 @@
 """Transactional storage operations, intentionally not HTTP endpoints."""
 
 import re
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -20,12 +21,16 @@ def timestamp() -> str:
     return datetime.now(UTC).isoformat(timespec="microseconds")
 
 
-def create_entry(engine: Engine, slug: str) -> str:
+def create_entry(
+    engine: Engine | Connection, slug: str, entry_id: str | None = None
+) -> str:
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug) or len(slug) > 100:
         raise ValueError("Slug must use lowercase words separated by hyphens")
-    entry_id = str(uuid4())
+    entry_id = entry_id or str(uuid4())
     now = timestamp()
-    with engine.begin() as connection:
+    with (
+        nullcontext(engine) if isinstance(engine, Connection) else engine.begin()
+    ) as connection:
         connection.execute(
             entries.insert().values(
                 id=entry_id,
@@ -58,7 +63,7 @@ def claim(connection: Connection, entry_id: str, expected_version: int):
 
 
 def save_draft(
-    engine: Engine,
+    engine: Engine | Connection,
     entry_id: str,
     expected_version: int,
     title: str,
@@ -71,7 +76,9 @@ def save_draft(
     journal = validate_document(document)
     asset_ids = journal.asset_ids()
     revision_id = str(uuid4())
-    with engine.begin() as connection:
+    with (
+        nullcontext(engine) if isinstance(engine, Connection) else engine.begin()
+    ) as connection:
         entry = claim(connection, entry_id, expected_version)
         location = folder_path(connection, folder_id)
         found = (

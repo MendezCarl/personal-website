@@ -148,3 +148,7 @@
 .journalLocationCreate>div, .journalLocationFooter { display: flex; flex-wrap: wrap; gap: .5rem; }
 .journalLocationFooter { justify-content: flex-end; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--hr); }
 .journalLocationDialog .journalPrimary { background: var(--selection); }
+
+.journalPersistence { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 1.5rem; font-size: .85rem; }
+.journalPersistence p { flex-basis: 100%; margin: 0; }
+.journalPersistence a { color: var(--text-nav); text-decoration: underline dotted; text-underline-offset: 3px; }

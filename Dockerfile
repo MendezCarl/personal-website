@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Vite outputs platform-independent assets; build natively even when exporting
 # the ARM64 runtime image for EC2 from an x86 GitHub runner.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:25-alpine AS build
 WORKDIR /app
 # Pin pnpm independently of Corepack availability in the base image.
 RUN npm install --global pnpm@11.6.0 --ignore-scripts

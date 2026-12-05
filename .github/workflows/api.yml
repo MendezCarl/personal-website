@@ -20,6 +20,11 @@ jobs:
           version: '0.11.21'
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
+      # Install Python independently: pinned uv releases have a fixed catalog of
+      # downloadable interpreters and may not know newer Python patch releases.
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: apps/api/.python-version
       - name: Install locked dependencies (wheels only)
         working-directory: apps/api
         run: uv sync --locked --no-build

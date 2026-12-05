@@ -14,7 +14,8 @@ still static; the API currently provides only a local health endpoint.
 ## Local development
 
 Use Node.js 24, pnpm **11.6.0**, and uv **0.11.21** (the versions used in CI).
-Python is pinned in `apps/api/.python-version`; uv can install it if needed.
+Python is pinned in `apps/api/.python-version`; install that interpreter before
+syncing. CI uses `setup-python` so it does not depend on uv's download catalog.
 Install uv using its [official instructions](https://docs.astral.sh/uv/getting-started/installation/).
 If needed, bootstrap pnpm with `npm install --global pnpm@11.6.0 --ignore-scripts`.
 

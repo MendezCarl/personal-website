@@ -7,7 +7,6 @@
   overflow-y: auto;
   background: var(--bg);
   color: var(--text-primary);
-  transition: background 0.3s, color 0.3s;
   display: flex;
   flex-direction: row;
   border-right: 4px solid var(--bg);
@@ -26,7 +25,6 @@
   box-sizing: border-box;
   background: var(--bg);
   z-index: 100;
-  transition: left 0.3s ease;
 }
 
 .sidebarNav {
@@ -42,7 +40,7 @@
   text-decoration: none;
   padding: 0.4em 0.75em;
   user-select: none;
-  transition: background 0.15s;
+  transition: background 0.3s;
 }
 
 .sidebarNav a:hover {
@@ -88,7 +86,7 @@
   text-decoration-thickness: 1px;
   font-size: 0.85rem;
   letter-spacing: 0.03em;
-  transition: background 0.15s;
+  transition: background 0.3s;
   padding: 0.1em 0;
 }
 
@@ -117,7 +115,7 @@
     top: 0;
     height: 100vh;
     z-index: 100;
-  transition: left 0.3s ease, background 0.3s, color 0.3s, border-color 0.3s;
+  transition: left 0.3s ease, background 0.15s, color 0.15s, border-color 0.15s;
   }
 
   .sidebar.open {
@@ -233,9 +231,7 @@
   color: var(--text-primary);
   display: flex;
   justify-content: center;
-  background: var(--bg);
   box-sizing: border-box;
-  transition: background 0.3s;
 }
 
 
@@ -312,7 +308,7 @@
   color: var(--text-nav);
   font-size: 0.85rem;
   user-select: none;
-  transition: background 0.15s;
+  transition: background 0.3s;
 }
 
 .fileTreeItem:hover {
